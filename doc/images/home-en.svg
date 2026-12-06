@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="868" height="562" viewBox="0 0 868 562" role="img" aria-label="bios-settings">
+<title>bios-settings</title>
+<rect width="100%" height="100%" rx="10" fill="#1c1c1c"/>
+<rect width="100%" height="30" rx="10" fill="#2b2b2b"/>
+<rect y="20" width="100%" height="10" fill="#2b2b2b"/>
+<circle cx="20" cy="15" r="6" fill="#ff5f57"/>
+<circle cx="40" cy="15" r="6" fill="#febc2e"/>
+<circle cx="60" cy="15" r="6" fill="#28c840"/>
+<text x="434" y="19" fill="#9a9a9a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, &#x27;DejaVu Sans Mono&#x27;, monospace" font-size="12" text-anchor="middle">bios-settings</text>
+<rect x="14" y="44" width="126" height="18" fill="#87d7ff"/>
+<rect x="140" y="44" width="621.6" height="18" fill="#3a3a3a"/>
+<rect x="761.6" y="44" width="84" height="18" fill="#87d787"/>
+<rect x="761.6" y="98" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="116" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="134" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="152" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="170" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="188" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="206" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="224" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="242" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="260" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="278" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="296" width="8.4" height="18" fill="#080808"/>
+<rect x="131.6" y="314" width="604.8" height="18" fill="#005faf"/>
+<rect x="761.6" y="314" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="332" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="350" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="368" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="386" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="404" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="422" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="440" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="458" width="8.4" height="18" fill="#080808"/>
+<rect x="761.6" y="476" width="8.4" height="18" fill="#080808"/>
+<rect x="114.8" y="494" width="655.2" height="18" fill="#080808"/>
+<rect x="14" y="530" width="8.4" height="18" fill="#303030"/>
+<rect x="22.4" y="530" width="33.6" height="18" fill="#4e4e4e"/>
+<rect x="56" y="530" width="75.6" height="18" fill="#303030"/>
+<rect x="131.6" y="530" width="58.8" height="18" fill="#4e4e4e"/>
+<rect x="190.4" y="530" width="84" height="18" fill="#303030"/>
+<rect x="274.4" y="530" width="58.8" height="18" fill="#4e4e4e"/>
+<rect x="333.2" y="530" width="100.8" height="18" fill="#303030"/>
+<rect x="434" y="530" width="25.2" height="18" fill="#4e4e4e"/>
+<rect x="459.2" y="530" width="386.4" height="18" fill="#303030"/>
+<path d="M110.6 98V93.2Q110.6 89 114.8 89H114.8M114.8 89H123.2M123.2 89H131.6M131.6 89H140M140 89H148.4M148.4 89H156.8M156.8 89H165.2M165.2 89H173.6M173.6 89H182M182 89H190.4M190.4 89H198.8M198.8 89H207.2M207.2 89H215.6M215.6 89H224M224 89H232.4M232.4 89H240.8M240.8 89H249.2M249.2 89H257.6M257.6 89H266M266 89H274.4M274.4 89H282.8M282.8 89H291.2M291.2 89H299.6M299.6 89H308M308 89H316.4M316.4 89H324.8M324.8 89H333.2M333.2 89H341.6M341.6 89H350M350 89H358.4M358.4 89H366.8M366.8 89H375.2M375.2 89H383.6M383.6 89H392M392 89H400.4M400.4 89H408.8M408.8 89H417.2M417.2 89H425.6M425.6 89H434M434 89H442.4M442.4 89H450.8M450.8 89H459.2M459.2 89H467.6M467.6 89H476M476 89H484.4M484.4 89H492.8M492.8 89H501.2M501.2 89H509.6M509.6 89H518M518 89H526.4M526.4 89H534.8M534.8 89H543.2M543.2 89H551.6M551.6 89H560M560 89H568.4M568.4 89H576.8M576.8 89H585.2M585.2 89H593.6M593.6 89H602M602 89H610.4M610.4 89H618.8M618.8 89H627.2M627.2 89H635.6M635.6 89H644M644 89H652.4M652.4 89H660.8M660.8 89H669.2M669.2 89H677.6M677.6 89H686M686 89H694.4M694.4 89H702.8M702.8 89H711.2M711.2 89H719.6M719.6 89H728M728 89H736.4M736.4 89H744.8M744.8 89H753.2M757.4 98V93.2Q757.4 89 753.2 89H753.2M110.6 98V116M757.4 98V116M110.6 116V134M144.2 125V134M144.2 125H148.4M152.6 116V125M148.4 125H156.8M161 116V125M156.8 125H165.2M169.4 116V125M165.2 125H173.6M177.8 116V125M173.6 125H182M186.2 116V125M182 125H190.4M194.6 116V125M190.4 125H198.8M203 125V134M198.8 125H203M757.4 116V134M110.6 134V152M131.6 143H140M144.2 134V152M140 143H144.2M203 134V152M203 143H207.2M207.2 143H215.6M757.4 134V152M110.6 152V170M144.2 152V161M144.2 161H148.4M152.6 161V170M148.4 161H156.8M161 161V170M156.8 161H165.2M169.4 161V170M165.2 161H173.6M177.8 161V170M173.6 161H182M186.2 161V170M182 161H190.4M194.6 161V170M190.4 161H198.8M203 152V161M198.8 161H203M757.4 152V170M110.6 170V188M757.4 170V188M110.6 188V206M757.4 188V206M110.6 206V224M757.4 206V224M110.6 224V242M757.4 224V242M110.6 242V260M757.4 242V260M110.6 260V278M757.4 260V278M110.6 278V296M757.4 278V296M110.6 296V314M757.4 296V314M110.6 314V332M757.4 314V332M110.6 332V350M757.4 332V350M110.6 350V368M757.4 350V368M110.6 368V386M757.4 368V386M110.6 386V404M757.4 386V404M110.6 404V422M757.4 404V422M110.6 422V440M757.4 422V440M110.6 440V458M757.4 440V458M110.6 458V476M757.4 458V476M110.6 476V480.8Q110.6 485 114.8 485H114.8M114.8 485H123.2M123.2 485H131.6M131.6 485H140M140 485H148.4M148.4 485H156.8M156.8 485H165.2M165.2 485H173.6M173.6 485H182M182 485H190.4M190.4 485H198.8M198.8 485H207.2M207.2 485H215.6M215.6 485H224M224 485H232.4M232.4 485H240.8M240.8 485H249.2M249.2 485H257.6M257.6 485H266M266 485H274.4M274.4 485H282.8M282.8 485H291.2M291.2 485H299.6M299.6 485H308M308 485H316.4M316.4 485H324.8M324.8 485H333.2M333.2 485H341.6M341.6 485H350M350 485H358.4M358.4 485H366.8M366.8 485H375.2M375.2 485H383.6M383.6 485H392M392 485H400.4M400.4 485H408.8M408.8 485H417.2M417.2 485H425.6M425.6 485H434M434 485H442.4M442.4 485H450.8M450.8 485H459.2M459.2 485H467.6M467.6 485H476M476 485H484.4M484.4 485H492.8M492.8 485H501.2M501.2 485H509.6M509.6 485H518M518 485H526.4M526.4 485H534.8M534.8 485H543.2M543.2 485H551.6M551.6 485H560M560 485H568.4M568.4 485H576.8M576.8 485H585.2M585.2 485H593.6M593.6 485H602M602 485H610.4M610.4 485H618.8M618.8 485H627.2M627.2 485H635.6M635.6 485H644M644 485H652.4M652.4 485H660.8M660.8 485H669.2M669.2 485H677.6M677.6 485H686M686 485H694.4M694.4 485H702.8M702.8 485H711.2M711.2 485H719.6M719.6 485H728M728 485H736.4M736.4 485H744.8M744.8 485H753.2M757.4 476V480.8Q757.4 485 753.2 485H753.2" stroke="#5f87d7" stroke-width="1.2" fill="none"/>
+<path d="M240.8 197H249.2M249.2 197H257.6M257.6 197H266M266 197H274.4M274.4 197H282.8M282.8 197H291.2M291.2 197H299.6M299.6 197H308M308 197H316.4M316.4 197H324.8M324.8 197H333.2M333.2 197H341.6M341.6 197H350M350 197H358.4M358.4 197H366.8M366.8 197H375.2M375.2 197H383.6M383.6 197H392M392 197H400.4M400.4 197H408.8M408.8 197H417.2M417.2 197H425.6M425.6 197H434M434 197H442.4M442.4 197H450.8M450.8 197H459.2M459.2 197H467.6M467.6 197H476M476 197H484.4M484.4 197H492.8M492.8 197H501.2M501.2 197H509.6M509.6 197H518M518 197H526.4M526.4 197H534.8M534.8 197H543.2M543.2 197H551.6M551.6 197H560M560 197H568.4M568.4 197H576.8M576.8 197H585.2M585.2 197H593.6M593.6 197H602M602 197H610.4M610.4 197H618.8M618.8 197H627.2M627.2 197H635.6M635.6 197H644M644 197H652.4M652.4 197H660.8M660.8 197H669.2M669.2 197H677.6M677.6 197H686M686 197H694.4M694.4 197H702.8M702.8 197H711.2M711.2 197H719.6M719.6 197H728M728 197H736.4M333.2 305H341.6M341.6 305H350M350 305H358.4M358.4 305H366.8M366.8 305H375.2M375.2 305H383.6M383.6 305H392M392 305H400.4M400.4 305H408.8M408.8 305H417.2M417.2 305H425.6M425.6 305H434M434 305H442.4M442.4 305H450.8M450.8 305H459.2M459.2 305H467.6M467.6 305H476M476 305H484.4M484.4 305H492.8M492.8 305H501.2M501.2 305H509.6M509.6 305H518M518 305H526.4M526.4 305H534.8M534.8 305H543.2M543.2 305H551.6M551.6 305H560M560 305H568.4M568.4 305H576.8M576.8 305H585.2M585.2 305H593.6M593.6 305H602M602 305H610.4M610.4 305H618.8M618.8 305H627.2M627.2 305H635.6M635.6 305H644M644 305H652.4M652.4 305H660.8M660.8 305H669.2M669.2 305H677.6M677.6 305H686M686 305H694.4M694.4 305H702.8M702.8 305H711.2M711.2 305H719.6M719.6 305H728M728 305H736.4" stroke="#585858" stroke-width="1.2" fill="none"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, &#x27;DejaVu Sans Mono&#x27;, monospace" font-size="13.6" xml:space="preserve">
+<text x="22.4" y="56.96" fill="#000000" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">bios-settings</text>
+<text x="148.4" y="56.96" fill="#bcbcbc" textLength="25.2" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="182" y="56.96" fill="#bcbcbc" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="224" y="56.96" fill="#bcbcbc" textLength="75.6" lengthAdjust="spacingAndGlyphs">settings,</text>
+<text x="308" y="56.96" fill="#bcbcbc" textLength="33.6" lengthAdjust="spacingAndGlyphs">from</text>
+<text x="350" y="56.96" fill="#bcbcbc" textLength="42" lengthAdjust="spacingAndGlyphs">Linux</text>
+<text x="770" y="56.96" fill="#000000" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs">READ-ONLY</text>
+<text x="156.8" y="146.96" fill="#87d7ff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="240.8" y="146.96" fill="#87d7ff" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">bios-settings</text>
+<text x="240.8" y="164.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">The</text>
+<text x="274.4" y="164.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="316.4" y="164.96" fill="#808080" textLength="75.6" lengthAdjust="spacingAndGlyphs">settings,</text>
+<text x="400.4" y="164.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">from</text>
+<text x="442.4" y="164.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">Linux</text>
+<text x="131.6" y="200.96" fill="#87afd7" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">THIS</text>
+<text x="173.6" y="200.96" fill="#87afd7" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs">MACHINE</text>
+<text x="131.6" y="218.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">Board</text>
+<text x="232.4" y="218.96" fill="#d0d0d0" textLength="50.4" lengthAdjust="spacingAndGlyphs">Dinson</text>
+<text x="291.2" y="218.96" fill="#d0d0d0" textLength="50.4" lengthAdjust="spacingAndGlyphs">DS2501</text>
+<text x="131.6" y="236.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="232.4" y="236.96" fill="#d0d0d0" textLength="109.2" lengthAdjust="spacingAndGlyphs">DS2501.A..002</text>
+<text x="350" y="236.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">of</text>
+<text x="375.2" y="236.96" fill="#d0d0d0" textLength="84" lengthAdjust="spacingAndGlyphs">12/12/2012</text>
+<text x="467.6" y="236.96" fill="#d0d0d0" textLength="42" lengthAdjust="spacingAndGlyphs">(AMI)</text>
+<text x="131.6" y="254.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">Mode</text>
+<text x="232.4" y="254.96" fill="#87d787" textLength="84" lengthAdjust="spacingAndGlyphs">read-only:</text>
+<text x="324.8" y="254.96" fill="#87d787" textLength="58.8" lengthAdjust="spacingAndGlyphs">nothing</text>
+<text x="392" y="254.96" fill="#87d787" textLength="33.6" lengthAdjust="spacingAndGlyphs">will</text>
+<text x="434" y="254.96" fill="#87d787" textLength="16.8" lengthAdjust="spacingAndGlyphs">be</text>
+<text x="459.2" y="254.96" fill="#87d787" textLength="58.8" lengthAdjust="spacingAndGlyphs">written</text>
+<text x="232.4" y="272.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">to</text>
+<text x="257.6" y="272.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">be</text>
+<text x="282.8" y="272.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">able</text>
+<text x="324.8" y="272.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">to</text>
+<text x="350" y="272.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">write,</text>
+<text x="408.8" y="272.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">run</text>
+<text x="442.4" y="272.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">again</text>
+<text x="492.8" y="272.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">with</text>
+<text x="534.8" y="272.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">--write</text>
+<text x="131.6" y="308.96" fill="#87afd7" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">WHAT</text>
+<text x="173.6" y="308.96" fill="#87afd7" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">DO</text>
+<text x="198.8" y="308.96" fill="#87afd7" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">YOU</text>
+<text x="232.4" y="308.96" fill="#87afd7" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">WANT</text>
+<text x="274.4" y="308.96" fill="#87afd7" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">TO</text>
+<text x="299.6" y="308.96" fill="#87afd7" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">DO?</text>
+<text x="140" y="326.96" fill="#ffffff" font-weight="bold">▸</text>
+<text x="156.8" y="326.96" fill="#ffffff" font-weight="bold">1</text>
+<text x="182" y="326.96" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">Read</text>
+<text x="224" y="326.96" fill="#ffffff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="257.6" y="326.96" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="299.6" y="326.96" fill="#ffffff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">of</text>
+<text x="324.8" y="326.96" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">this</text>
+<text x="366.8" y="326.96" fill="#ffffff" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs">motherboard</text>
+<text x="182" y="344.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">Reads</text>
+<text x="232.4" y="344.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="266" y="344.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">chip</text>
+<text x="308" y="344.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">through</text>
+<text x="375.2" y="344.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">memory</text>
+<text x="434" y="344.96" fill="#808080" textLength="92.4" lengthAdjust="spacingAndGlyphs">(/dev/mem),</text>
+<text x="534.8" y="344.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">twice,</text>
+<text x="593.6" y="344.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">then</text>
+<text x="635.6" y="344.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">decodes</text>
+<text x="702.8" y="344.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">its</text>
+<text x="182" y="362.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">menus.</text>
+<text x="240.8" y="362.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">Nothing</text>
+<text x="308" y="362.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">is</text>
+<text x="333.2" y="362.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">written,</text>
+<text x="408.8" y="362.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">neither</text>
+<text x="476" y="362.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">to</text>
+<text x="501.2" y="362.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="534.8" y="362.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="576.8" y="362.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">nor</text>
+<text x="610.4" y="362.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">to</text>
+<text x="635.6" y="362.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="669.2" y="362.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">disk.</text>
+<text x="156.8" y="398.96" fill="#d0d0d0">2</text>
+<text x="182" y="398.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">Open</text>
+<text x="224" y="398.96" fill="#d0d0d0">a</text>
+<text x="240.8" y="398.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">file</text>
+<text x="274.4" y="398.96" fill="#d0d0d0">…</text>
+<text x="182" y="416.96" fill="#808080">A</text>
+<text x="198.8" y="416.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="240.8" y="416.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">image</text>
+<text x="291.2" y="416.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">(.bin,</text>
+<text x="350" y="416.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">.rom)</text>
+<text x="400.4" y="416.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">or</text>
+<text x="425.6" y="416.96" fill="#808080">a</text>
+<text x="442.4" y="416.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">catalog</text>
+<text x="509.6" y="416.96" fill="#808080" textLength="58.8" lengthAdjust="spacingAndGlyphs">(.json)</text>
+<text x="576.8" y="416.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">built</text>
+<text x="627.2" y="416.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">earlier.</text>
+<text x="156.8" y="452.96" fill="#d0d0d0">3</text>
+<text x="182" y="452.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">Quit</text>
+<text x="30.8" y="542.96" fill="#ffffff" font-weight="bold">↑</text>
+<text x="39.2" y="542.96" fill="#ffffff" font-weight="bold">↓</text>
+<text x="64.4" y="542.96" fill="#949494" textLength="50.4" lengthAdjust="spacingAndGlyphs">choose</text>
+<text x="140" y="542.96" fill="#ffffff" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">Enter</text>
+<text x="198.8" y="542.96" fill="#949494" textLength="58.8" lengthAdjust="spacingAndGlyphs">confirm</text>
+<text x="282.8" y="542.96" fill="#ffffff" font-weight="bold">1</text>
+<text x="299.6" y="542.96" fill="#ffffff" font-weight="bold">2</text>
+<text x="316.4" y="542.96" fill="#ffffff" font-weight="bold">3</text>
+<text x="341.6" y="542.96" fill="#949494" textLength="75.6" lengthAdjust="spacingAndGlyphs">shortcuts</text>
+<text x="442.4" y="542.96" fill="#ffffff" font-weight="bold">q</text>
+<text x="467.6" y="542.96" fill="#949494" textLength="33.6" lengthAdjust="spacingAndGlyphs">quit</text>
+</g></svg>

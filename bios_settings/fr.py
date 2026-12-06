@@ -11,58 +11,58 @@ MESSAGES = {
     '{n} bytes instead of {size}': '{n} octets au lieu de {size}',
 
     # --- cli.py -----------------------------------------------------------------
-    'Takes effect at the next boot.': 'Effet au prochain démarrage.',
+    'Takes effect at the next boot.': 'Prend effet au prochain démarrage.',
     'The BIOS copies this setting into the APCB: it has no effect until "apcb-checksum --update --apply".':
         'Le BIOS recopie ce réglage dans l\'APCB : il reste sans effet jusqu\'à '
         '« apcb-checksum --update --apply ».',
     'unknown: catalog built before they were recorded, build it again with the catalog command':
-        'inconnus : catalogue antérieur à leur relevé, refais-le avec la commande catalog',
+        'inconnus : catalogue antérieur à leur relevé, refaites-le avec la commande catalog',
     'none': 'aucun',
-    'Restored and read back. Takes effect at the next boot.': 'Restauré et relu. Effet au prochain démarrage.',
+    'Restored and read back. Takes effect at the next boot.': 'Restauré et relu. Prend effet au prochain démarrage.',
     'The stored checksum does not match the settings of the variable. What the APCB holds, the\n'
     'tool does not read: at boot, the BIOS only copies the variable when the stored checksum\n'
     'differs from the one of the APCB.':
-        'L\'empreinte rangée ne correspond pas aux réglages de la variable. Ce que contient l\'APCB,\n'
-        'l\'outil ne le lit pas : au démarrage, le BIOS ne recopie la variable que si l\'empreinte\n'
-        'rangée diffère de celle de l\'APCB.',
+        'La somme de contrôle enregistrée ne correspond pas aux réglages de la variable. Ce que contient l\'APCB,\n'
+        'l\'outil ne le lit pas : au démarrage, le BIOS ne recopie la variable que si la somme de\n'
+        'contrôle enregistrée diffère de celle de l\'APCB.',
     'the red list only applies to {version}; under the BIOS {bios!r}, no dangerous setting is flagged.':
         'la liste rouge ne vaut que pour {version} ; sous le BIOS {bios!r}, aucun réglage dangereux '
         'n\'est signalé.',
     '/proc/iomem does not announce the ff000000-ffffffff window: nothing is read.':
-        '/proc/iomem n\'annonce pas la fenêtre ff000000-ffffffff : je ne lis rien.',
+        '/proc/iomem n\'annonce pas la fenêtre ff000000-ffffffff : rien n\'est lu.',
     'WARNING: no UEFI volume, this is probably not a BIOS.':
         'ATTENTION : aucun volume UEFI, ce n\'est probablement pas un BIOS.',
     'Nothing to change.': 'Rien à changer.',
     'BIOS flags unknown (catalog built before they were recorded): the tool does not know whether this '
     'setting is read-only or has a callback. Build the catalog again to know.':
         'Drapeaux du BIOS inconnus (catalogue antérieur à leur relevé) : l\'outil ne sait pas si ce '
-        'réglage est en lecture seule ou à rappel. Refais le catalogue pour le savoir.',
+        'réglage est en lecture seule ou à callback. Refaites le catalogue pour le savoir.',
     'Red list setting: nothing is written. Add --accept-risk to write it anyway.':
-        'Réglage de la liste rouge : je n\'écris rien. Ajoute --accept-risk pour l\'écrire malgré tout.',
+        'Réglage de la liste rouge : rien n\'est écrit. Ajoutez --accept-risk pour l\'écrire malgré tout.',
     'Backing up the variable failed: nothing is written.':
-        'La sauvegarde de la variable a échoué : je n\'écris rien.',
+        'La sauvegarde de la variable a échoué : rien n\'est écrit.',
     'To go back: restore {folder} {variable} --apply': 'Pour revenir en arrière : restore {folder} {variable} --apply',
     'BIOS callback (CALLBACK): only this setting is written; in the BIOS screen, this choice would have run '
     'driver code, which may change other settings.':
-        'Rappel du BIOS (CALLBACK) : seul ce réglage est écrit ; dans l\'écran du BIOS, ce choix aurait '
+        'Callback du BIOS (CALLBACK) : seul ce réglage est écrit ; dans l\'écran du BIOS, ce choix aurait '
         'exécuté du code du pilote, qui peut changer d\'autres réglages.',
     'Attributes or size different from the backup: nothing is written.':
-        'Attributs ou taille différents de la sauvegarde : je n\'écris rien.',
+        'Attributs ou taille différents de la sauvegarde : rien n\'est écrit.',
     'Dry run: nothing is written. Add --apply to restore.':
-        'Simulation : rien n\'est écrit. Ajoute --apply pour restaurer.',
+        'Simulation : rien n\'est écrit. Ajoutez --apply pour restaurer.',
     'Backing up the current state failed: nothing is written.':
-        'La sauvegarde de l\'état actuel a échoué : je n\'écris rien.',
+        'La sauvegarde de l\'état actuel a échoué : rien n\'est écrit.',
     'The computation does not find the checksum of the default values: nothing is done.':
-        'Le calcul ne retrouve pas l\'empreinte des valeurs par défaut : je ne fais rien.',
+        'Le calcul ne retrouve pas la somme de contrôle des valeurs par défaut : rien n\'est fait.',
     'Up to date: the stored checksum matches the settings of the variable. This does not prove\n'
     'that the APCB holds them: at boot, the BIOS only copies the variable when this checksum\n'
     'differs from the one stored in the APCB, which the tool does not read.':
-        'À jour : l\'empreinte rangée correspond aux réglages de la variable. Cela ne prouve pas\n'
+        'À jour : la somme de contrôle enregistrée correspond aux réglages de la variable. Cela ne prouve pas\n'
         'que l\'APCB les contienne : au démarrage, le BIOS ne recopie la variable que si cette\n'
-        'empreinte diffère de celle rangée dans l\'APCB, que l\'outil ne lit pas.',
+        'somme diffère de celle enregistrée dans l\'APCB, que l\'outil ne lit pas.',
     'With --update, the computed checksum replaces the stored one; at the next boot, the BIOS\n'
     'will see the difference with the APCB and copy the variable into it, read at the boot after.':
-        'Avec --update, l\'empreinte calculée remplace la rangée ; au démarrage suivant, le BIOS\n'
+        'Avec --update, la somme de contrôle calculée remplace l\'enregistrée ; au démarrage suivant, le BIOS\n'
         'verra l\'écart avec l\'APCB et y recopiera la variable, lue au démarrage d\'après.',
     ' and ': ' et ',
     'Fields never tried on the machine (only {tried} were): {never}. The security processor reads them from '
@@ -70,20 +70,20 @@ MESSAGES = {
     'boots. To copy them anyway, name them one by one: --accept {never}':
         'Champs jamais essayés sur la machine (seuls {tried} l\'ont été) : {never}. Le processeur de '
         'sécurité les lit dans l\'APCB avant le BIOS : un mauvais réglage peut empêcher le démarrage, et '
-        'restaurer suppose que la machine démarre. Pour les recopier quand même, nomme-les un par un : '
+        'restaurer suppose que la machine démarre. Pour les recopier quand même, nommez-les un par un : '
         '--accept {never}',
-    'Dry run: nothing is written. Add --apply to write.': 'Simulation : rien n\'est écrit. Ajoute --apply pour écrire.',
+    'Dry run: nothing is written. Add --apply to write.': 'Simulation : rien n\'est écrit. Ajoutez --apply pour écrire.',
     'Import refused: nothing is written, not even the other settings.':
-        'Import refusé : je n\'écris rien, pas même les autres réglages.',
+        'Import refusé : rien n\'est écrit, pas même les autres réglages.',
     'BIOS flags unknown (catalog built before they were recorded): build the catalog again to see the '
     'read-only settings and those with a callback.':
-        'Drapeaux du BIOS inconnus (catalogue antérieur à leur relevé) : refais le catalogue pour voir les '
-        'réglages en lecture seule ou à rappel.',
+        'Drapeaux du BIOS inconnus (catalogue antérieur à leur relevé) : refaites le catalogue pour voir les '
+        'réglages en lecture seule ou à callback.',
     'Red list settings: nothing is written. Add --accept-risk to write them anyway.':
-        'Réglages de la liste rouge : je n\'écris rien. Ajoute --accept-risk pour les écrire malgré tout.',
+        'Réglages de la liste rouge : rien n\'est écrit. Ajoutez --accept-risk pour les écrire malgré tout.',
     'Takes effect at the next boot, except for the settings copied into the APCB: after '
     '"apcb-checksum --update --apply".':
-        'Effet au prochain démarrage, sauf pour les réglages recopiés dans l\'APCB : après '
+        'Prend effet au prochain démarrage, sauf pour les réglages recopiés dans l\'APCB : après '
         '« apcb-checksum --update --apply ».',
     'WARNING: with the red list settings, the machine may no longer boot or be reachable, and restoring '
     'assumes both.':
@@ -129,10 +129,10 @@ MESSAGES = {
         'remettre une variable depuis une sauvegarde (simulation sans --apply)',
     'AMD CBS checksum of the DS2501: check it, or compute it again so that the BIOS copies the variable into '
     'the APCB (dry run without --apply)':
-        'empreinte AMD CBS de la DS2501 : la vérifier, ou la recalculer pour que le BIOS recopie la '
+        'somme de contrôle AMD CBS de la DS2501 : la vérifier, ou la recalculer pour que le BIOS recopie la '
         'variable dans l\'APCB (simulation sans --apply)',
     'to name the settings': 'pour nommer les réglages',
-    'replace the stored checksum with the computed one': 'remplacer l\'empreinte rangée par la calculée',
+    'replace the stored checksum with the computed one': 'remplacer la somme de contrôle enregistrée par la calculée',
     'also copy these fields, beyond those tried on the machine (0xc1, 0xc4)':
         'recopier aussi ces champs, hors de ceux essayés sur la machine (0xc1, 0xc4)',
     '  backup: {folder}': '  sauvegarde : {folder}',
@@ -144,24 +144,24 @@ MESSAGES = {
         '-> {path}',
     'variables: {list}': 'variables : {list}',
     '{n} variables backed up to {folder}': '{n} variables sauvegardées dans {folder}',
-    'Nothing is written.': 'Je n\'écris rien.',
+    'Nothing is written.': 'Rien n\'est écrit.',
     '  variable {variable}-{guid}, attributes 0x{attributes:x}, {n} bytes':
         '  variable {variable}-{guid}, attributs 0x{attributes:x}, {n} octets',
     '  current {value:<22} bytes {bytes}': '  actuel  {value:<22} octets {bytes}',
     '  new     {value:<22} bytes {bytes}': '  nouveau {value:<22} octets {bytes}',
     'BIOS callback (CALLBACK): in the BIOS screen, this choice runs driver code, which may change other '
     'settings; the tool writes only this one.':
-        'Rappel du BIOS (CALLBACK) : dans l\'écran du BIOS, ce choix exécute du code du pilote, qui peut '
+        'Callback du BIOS (CALLBACK) : dans l\'écran du BIOS, ce choix exécute du code du pilote, qui peut '
         'changer d\'autres réglages ; l\'outil n\'écrit que celui-ci.',
     'Dry run: nothing is written. Add --apply to write, and --accept-risk for this red list setting.':
-        'Simulation : rien n\'est écrit. Ajoute --apply pour écrire, et --accept-risk pour ce réglage de la '
+        'Simulation : rien n\'est écrit. Ajoutez --apply pour écrire, et --accept-risk pour ce réglage de la '
         'liste rouge.',
     'Written and read back: {n} byte(s) changed.': 'Écrit et relu : {n} octet(s) modifié(s).',
     '--accept "{text}": expected offsets in hexadecimal, with 0x, separated by commas (0x4b,0x52).':
-        '--accept « {text} » : attendu des décalages en hexadécimal, avec 0x, séparés par des virgules '
+        '--accept « {text} » : décalages attendus en hexadécimal, avec 0x, séparés par des virgules '
         '(0x4b,0x52).',
     '{name}: stored checksum 0x{stored:08x}, computed on the variable 0x{computed:08x}':
-        '{name} : empreinte rangée 0x{stored:08x}, calculée sur la variable 0x{computed:08x}',
+        '{name} : somme de contrôle enregistrée 0x{stored:08x}, calculée sur la variable 0x{computed:08x}',
     '  bytes 8 to 11: {before} -> {after}': '  octets 8 à 11 : {before} -> {after}',
     'At the next boot, the BIOS copies the variable into the APCB (it writes the chip); the\n'
     'security processor reads it at the boot after. Check the real effect then: it does not\n'
@@ -172,34 +172,34 @@ MESSAGES = {
     'settings. After a boot, to go back on the settings themselves, restore the backup taken by\n'
     'set or by F10 before changing them.':
         'Au prochain démarrage, le BIOS recopie la variable dans l\'APCB (il écrit la puce) ; le\n'
-        'processeur de sécurité la lit au démarrage suivant. Vérifie alors l\'effet réel : il\n'
+        'processeur de sécurité la lit au démarrage suivant. Vérifiez alors l\'effet réel : il\n'
         'n\'applique pas tout (sur la DS2501, il écarte la taille UMA imposée).\n'
         'Pour revenir en arrière avant le prochain démarrage :\n'
         '  restore {folder} {name} --apply\n'
-        'Cette sauvegarde ne défait que l\'empreinte, et seulement avant ce démarrage : elle contient\n'
+        'Cette sauvegarde ne défait que la somme de contrôle, et seulement avant ce démarrage : elle contient\n'
         'déjà les nouveaux réglages. Après un démarrage, pour revenir sur les réglages eux-mêmes,\n'
-        'restaure la sauvegarde prise par set ou par F10 avant de les changer.',
-    'Nothing is exported: the export would serve to write.': 'Je n\'exporte rien : l\'export servirait à écrire.',
+        'restaurez la sauvegarde prise par set ou par F10 avant de les changer.',
+    'Nothing is exported: the export would serve to write.': 'Rien n\'est exporté : l\'export servirait à écrire.',
     'Export of {date}: {n} settings, {unchanged} already at the right value, {changes} to change.':
         'Export du {date} : {n} réglages, {unchanged} déjà à la bonne valeur, {changes} à changer.',
     'Dry run: nothing is written. Add --apply to write, and --accept-risk for the red list settings.':
-        'Simulation : rien n\'est écrit. Ajoute --apply pour écrire, et --accept-risk pour les réglages de '
+        'Simulation : rien n\'est écrit. Ajoutez --apply pour écrire, et --accept-risk pour les réglages de '
         'la liste rouge.',
     'To go back: restore {folder} VARIABLE --apply, for each of: {names}':
         'Pour revenir en arrière : restore {folder} VARIABLE --apply, pour chacune de : {names}',
     'Nothing is written: run again without --write to only read.':
-        'Je n\'écris rien : relance sans --write pour seulement lire.',
+        'Rien n\'est écrit : relancez sans --write pour seulement lire.',
     'WARNING: {problem}': 'ATTENTION : {problem}',
     '--write before the command only applies to the interface (browse, or no command)':
         '--write avant la commande ne vaut que pour l\'interface (browse, ou sans commande)',
     'size {n} bytes, the catalog expects {size}': 'taille {n} octets, le catalogue en attend {size}',
     'No question "{question}". Look for it with: search CATALOG PATTERN':
-        'Aucune question « {question} ». Cherche-la avec : search CATALOGUE MOTIF',
+        'Aucune question « {question} ». Cherchez-la avec : search CATALOGUE MOTIF',
     'WARNING: the backups are on a memory filesystem ({kind}): they will not survive a reboot. Set '
     'BIOS_SETTINGS_BACKUPS, or --backups, to a folder on a disk.':
         'ATTENTION : les sauvegardes sont sur un système de fichiers en mémoire ({kind}) : elles ne '
-        'survivront pas à un redémarrage. Donne à BIOS_SETTINGS_BACKUPS, ou à --backups, un dossier sur un '
-        'disque.',
+        'survivront pas à un redémarrage. Faites pointer BIOS_SETTINGS_BACKUPS, ou --backups, vers un dossier '
+        'sur un disque.',
     '{path} already exists.': '{path} existe déjà.',
     'yes': 'oui',
     'no': 'non',
@@ -212,19 +212,19 @@ MESSAGES = {
         '{id:<22} « {prompt} »  [{type}, {width} o]  actuel {current}',
     '  unreadable: {name} ({error})': '  illisible : {name} ({error})',
     '"{prompt}" is read-only in the BIOS (READ_ONLY): nothing is written.':
-        '« {prompt} » est en lecture seule dans le BIOS (READ_ONLY) : je n\'écris rien.',
+        '« {prompt} » est en lecture seule dans le BIOS (READ_ONLY) : rien n\'est écrit.',
     '{variable} is {n} bytes, the catalog expects {size}: a catalog of another BIOS? Nothing is written.':
-        '{variable} fait {n} octets, le catalogue en attend {size} : catalogue d\'un autre BIOS ? Je '
-        'n\'écris rien.',
+        '{variable} fait {n} octets, le catalogue en attend {size} : catalogue d\'un autre BIOS ? Rien '
+        'n\'est écrit.',
     'RED LIST ({version}): {reason}': 'LISTE ROUGE ({version}) : {reason}',
     '  Possible way back: {recovery}': '  Retour possible : {recovery}',
     'WARNING: with this setting, the machine may no longer boot or be reachable, and restoring assumes both. '
     'Other way back: {recovery}':
         'ATTENTION : avec ce réglage, la machine peut ne plus démarrer ou ne plus être joignable, et '
         'restaurer suppose les deux. Autre retour : {recovery}',
-    '{name}-{guid}: {n} byte(s) different from the backup': '{name}-{guid} : {n} octet(s) différents de la sauvegarde',
+    '{name}-{guid}: {n} byte(s) different from the backup': '{name}-{guid} : {n} octet(s) différent(s) de la sauvegarde',
     '{name} does not look like the expected structure ({reasons}). Nothing is done.':
-        '{name} ne ressemble pas à la structure attendue ({reasons}). Je ne fais rien.',
+        '{name} ne ressemble pas à la structure attendue ({reasons}). Rien n\'est fait.',
     'Settings copied into the APCB that differ from the default: {n}':
         'Réglages recopiés dans l\'APCB qui diffèrent du défaut : {n}',
     '(named by their offset only: --catalog to name them)':
@@ -233,46 +233,46 @@ MESSAGES = {
     '(never tried)': '(jamais essayé)',
     'WARNING: written, but reading back shows bytes changed outside the checksum: {offsets}\n'
     'To go back: restore {folder} {name} --apply':
-        'ATTENTION : écrit, mais la relecture montre des octets modifiés hors de l\'empreinte : {offsets}\n'
+        'ATTENTION : écrit, mais la relecture montre des octets modifiés hors de la somme de contrôle : {offsets}\n'
         'Pour revenir en arrière : restore {folder} {name} --apply',
     '{n} settings exported (those that differ from the default) -> {path}':
         '{n} réglages exportés (ceux qui diffèrent du défaut) -> {path}',
     '{n} settings exported -> {path}': '{n} réglages exportés -> {path}',
     '{n} variables invisible to the operating system (without the RT attribute), not exported: normal, only '
     'the BIOS reads them.':
-        '{n} variables invisibles du système (sans l\'attribut RT), non exportées : normal, le BIOS seul '
+        '{n} variables invisibles pour le système (sans l\'attribut RT), non exportées : normal, le BIOS seul '
         'les lit.',
     'Not exported: {name} ({reason})': 'Non exportée : {name} ({reason})',
     'Export made on another machine or under another BIOS than this catalog ({mismatches}): nothing is '
     'written.':
-        'Export fait sur une autre machine ou sous un autre BIOS que ce catalogue ({mismatches}) : je '
-        'n\'écris rien.',
+        'Export fait sur une autre machine ou sous un autre BIOS que ce catalogue ({mismatches}) : rien '
+        'n\'est écrit.',
     '{n} setting(s) refused:': '{n} réglage(s) refusé(s) :',
     'RED LIST ({version}): "{prompt}": {reason}': 'LISTE ROUGE ({version}) : « {prompt} » : {reason}',
     'BIOS callbacks (CALLBACK): in the BIOS screen, changing these settings would run driver code, which may '
     'change others; the tool writes only these: {names}':
-        'Rappels du BIOS (CALLBACK) : dans l\'écran du BIOS, changer ces réglages exécuterait du code du '
+        'Callbacks du BIOS (CALLBACK) : dans l\'écran du BIOS, changer ces réglages exécuterait du code du '
         'pilote, qui peut en changer d\'autres ; l\'outil n\'écrit que ceux-ci : {names}',
     'Copied by the BIOS into the APCB, no effect until "apcb-checksum --update --apply": {names}':
         'Recopiés par le BIOS dans l\'APCB, sans effet jusqu\'à « apcb-checksum --update --apply » : {names}',
     'Written and read back: {name}, {n} byte(s) changed.': 'Écrit et relu : {name}, {n} octet(s) modifié(s).',
-    'Without a terminal, no interface: give a command.': 'Sans terminal, pas d\'interface : donne une commande.',
+    'Without a terminal, no interface: give a command.': 'Sans terminal, pas d\'interface : donnez une commande.',
     '"{text}" is neither an option of "{prompt}" nor a number.':
         '« {text} » n\'est ni une option de « {prompt} » ni un nombre.',
-    '{path}: {error}. Nothing is written.': '{path} : {error}. Je n\'écris rien.',
+    '{path}: {error}. Nothing is written.': '{path} : {error}. Rien n\'est écrit.',
     '    menu: {formset} > {form}': '    menu : {formset} > {form}',
     '    flags: {flags}': '    drapeaux : {flags}',
     'Backup made on another machine or under another BIOS ({mismatches}): nothing is written.':
-        'Sauvegarde faite sur une autre machine ou sous un autre BIOS ({mismatches}) : je n\'écris rien.',
+        'Sauvegarde faite sur une autre machine ou sous un autre BIOS ({mismatches}) : rien n\'est écrit.',
     'BIOS {version!r}: this computation only applies to {expected}. Nothing is done.':
-        'BIOS {version!r} : ce calcul ne vaut que pour {expected}. Je ne fais rien.',
+        'BIOS {version!r} : ce calcul ne vaut que pour {expected}. Rien n\'est fait.',
     '  0x{offset:03x}{name}: default 0x{default:x}, current 0x{current:x}':
         '  0x{offset:03x}{name} : défaut 0x{default:x}, actuel 0x{current:x}',
     'Error while writing: {error}\nVariables written: {written}\nBackup taken before: {folder}':
         'Erreur en cours d\'écriture : {error}\nVariables écrites : {written}\nSauvegarde prise avant : {folder}',
     'Error: {error}': 'Erreur : {error}',
     'Several locations for "{question}"; give the identifier:':
-        'Plusieurs emplacements pour « {question} » ; précise l\'identifiant :',
+        'Plusieurs emplacements pour « {question} » ; précisez l\'identifiant :',
     '    help: {help}': '    aide : {help}',
     '  (default)': '  (défaut)',
     '    from {min} to {max}, step {step}': '    de {min} à {max}, pas {step}',
@@ -287,7 +287,7 @@ MESSAGES = {
     'incomplete manifest for {name}: {folder}': 'manifeste incomplet pour {name} : {folder}',
     'truncated, or hash different from the manifest: {file}': 'tronquée, ou empreinte différente du manifeste : {file}',
     'variable unreadable: {name}-{guid}': 'variable illisible : {name}-{guid}',
-    '{name} changed since it was read: nothing is written': '{name} a changé depuis la lecture : je n\'écris rien',
+    '{name} changed since it was read: nothing is written': '{name} a changé depuis la lecture : rien n\'est écrit',
     'different size: {before} -> {after} bytes': 'taille différente : {before} -> {after} octets',
     'attributes 0x{attributes:x}: the variable cannot be changed from the operating system':
         'attributs 0x{attributes:x} : la variable n\'est pas modifiable depuis le système',
@@ -299,7 +299,7 @@ MESSAGES = {
     'writing {name} refused by the system: {error}': 'écriture de {name} refusée par le système : {error}',
     'immutable attribute not set back ({error})': 'attribut immuable non remis ({error})',
     'another bios-settings is already writing these variables (lock {path}): nothing is written':
-        'un autre bios-settings écrit déjà dans ces variables (verrou {path}) : je n\'écris rien',
+        'un autre bios-settings écrit déjà dans ces variables (verrou {path}) : rien n\'est écrit',
     'partial write: {n} bytes of {total}': 'écriture partielle : {n} octets sur {total}',
 
     # --- exports.py -------------------------------------------------------------------
@@ -335,20 +335,20 @@ MESSAGES = {
     'hidden by the BIOS in the current state (the c key shows hidden settings)':
         'caché par le BIOS dans l\'état actuel (la touche c montre les réglages cachés)',
     '0x{value:x} does not fit in {width} byte(s)': '0x{value:x} ne tient pas sur {width} octet(s)',
-    'the backup failed: nothing is written': 'la sauvegarde a échoué : je n\'écris rien',
+    'the backup failed: nothing is written': 'la sauvegarde a échoué : rien n\'est écrit',
     '0x{value:x} is not an option the BIOS allows': '0x{value:x} n\'est pas une option permise par le BIOS',
-    'invisible to the operating system': 'invisible du système',
+    'invisible to the operating system': 'invisible pour le système',
     'variable {name}: {reason}': 'variable {name} : {reason}',
     'variable {name}: attributes 0x{attributes:x}, cannot be changed from the operating system':
         'variable {name} : attributs 0x{attributes:x}, pas modifiable depuis le système',
-    ': nothing is written': ' : je n\'écris rien',
+    ': nothing is written': ' : rien n\'est écrit',
     '0x{value:x} out of the BIOS bounds: {min} to {max}, step {step}':
         '0x{value:x} hors des bornes du BIOS : {min} à {max}, pas {step}',
     '{n} bytes, the catalog expects {size}': '{n} octets, le catalogue en attend {size}',
     'red list ({names}), risk not accepted: nothing is written':
-        'liste rouge ({names}), risque non accepté : je n\'écris rien',
+        'liste rouge ({names}), risque non accepté : rien n\'est écrit',
     '{name} changed since it was read': '{name} a changé depuis la lecture',
-    '{name}: {reason}: nothing is written': '{name} : {reason} : je n\'écris rien',
+    '{name}: {reason}: nothing is written': '{name} : {reason} : rien n\'est écrit',
     '{name}: attributes 0x{attributes:x}, cannot be changed from the operating system':
         '{name} : attributs 0x{attributes:x}, pas modifiable depuis le système',
     '{name}: bytes changed outside the settings: {offsets}': '{name} : octets modifiés hors des réglages : {offsets}',
@@ -360,36 +360,36 @@ MESSAGES = {
     'catalog': 'catalogue',
     'This catalog does not say on which machine it was built: build it again on this machine with the catalog '
     'command.':
-        'Ce catalogue ne dit pas sur quelle machine il a été construit : refais-le sur cette machine avec '
+        'Ce catalogue ne dit pas sur quelle machine il a été construit : refaites-le sur cette machine avec '
         'la commande catalog.',
     'no UEFI volume: this is not a BIOS image': 'aucun volume UEFI : ce n\'est pas une image de BIOS',
     'this JSON is not a bios-settings catalog': 'ce JSON n\'est pas un catalogue de bios-settings',
     'catalog of an earlier version (reglages-bios): build it again with "bios-settings catalog IMAGE OUTPUT", '
     'or read the chip from the interface':
-        'catalogue d\'une version antérieure (reglages-bios) : refais-le avec « bios-settings catalog '
-        'IMAGE SORTIE », ou lis la puce depuis l\'interface',
+        'catalogue d\'une version antérieure (reglages-bios) : refaites-le avec « bios-settings catalog '
+        'IMAGE SORTIE », ou lisez la puce depuis l\'interface',
     'this catalog lacks the menu tree: build it again with the catalog command':
-        'ce catalogue n\'a pas l\'arborescence des menus : refais-le avec la commande catalog',
+        'ce catalogue n\'a pas l\'arborescence des menus : refaites-le avec la commande catalog',
     'Reading the file': 'Lecture du fichier',
     '{field} {reference!r} in the catalog, {current!r} here': '{field} {reference!r} dans le catalogue, {current!r} ici',
     '{field} {reference!r} in the backup, {current!r} here': '{field} {reference!r} dans la sauvegarde, {current!r} ici',
     '{field} {reference!r} in the export, {current!r} in the catalog':
         '{field} {reference!r} dans l\'export, {current!r} dans le catalogue',
-    '{n} line(s) of text taken from the memory of the BIOS': '{n} ligne(s) de texte reprises de la mémoire du BIOS',
+    '{n} line(s) of text taken from the memory of the BIOS': '{n} ligne(s) de texte reprise(s) de la mémoire du BIOS',
     '{iomem} does not announce the ff000000-ffffffff window of the chip':
         '{iomem} n\'annonce pas la fenêtre ff000000-ffffffff de la puce',
     '{mem} unreadable: the tool must run as root': '{mem} illisible : il faut lancer l\'outil en root',
     "The image does not carry the version of the running BIOS ({version!r}): it most likely comes from another "
     "BIOS. Read this machine's chip instead.":
         'L\'image ne porte pas la version du BIOS en marche ({version!r}) : elle vient sans doute d\'un '
-        'autre BIOS. Lis plutôt la puce de cette machine.',
+        'autre BIOS. Lisez plutôt la puce de cette machine.',
     'Catalog built on another machine or under another BIOS ({mismatches}): build it again on this machine '
     'with the catalog command.':
-        'Catalogue construit sur une autre machine ou sous un autre BIOS ({mismatches}) : refais-le sur '
+        'Catalogue construit sur une autre machine ou sous un autre BIOS ({mismatches}) : refaites-le sur '
         'cette machine avec la commande catalog.',
     'Reading the chip ({k}/{n})': 'Lecture de la puce ({k}/{n})',
     '{n} reads of the chip, different contents: nothing is decoded':
-        '{n} lectures de la puce, des contenus différents : je ne décode rien',
+        '{n} lectures de la puce, des contenus différents : rien n\'est décodé',
     'BIOS texts in memory not read ({error})': 'Textes du BIOS en mémoire non lus ({error})',
     '{n} MiB: too big for a chip image or a catalog': '{n} Mio : trop gros pour une image de puce ou un catalogue',
 
@@ -464,9 +464,9 @@ MESSAGES = {
     'up the variables, writes, then reads back.':
         'Rien n\'est écrit pendant la navigation. F10 récapitule les changements ; en écriture, il demande '
         'confirmation, sauvegarde les variables, écrit puis relit.',
-    'The other settings: take effect at the next boot.': 'Les autres réglages : effet au prochain démarrage.',
+    'The other settings: take effect at the next boot.': 'Les autres réglages prennent effet au prochain démarrage.',
     'Flags unknown: build the catalog again to see the settings with a callback.':
-        'Drapeaux inconnus : refais le catalogue pour voir les réglages à rappel.',
+        'Drapeaux inconnus : refaites le catalogue pour voir les réglages à callback.',
     'Red list: restoring this backup assumes that the machine boots':
         'Liste rouge : restaurer cette sauvegarde suppose que la machine démarre',
     'and stays reachable. Otherwise, other way back:': 'et reste joignable. Sinon, autre retour :',
@@ -476,7 +476,7 @@ MESSAGES = {
     'Nothing is written': 'Rien n\'est écrit',
     'Written. For the settings copied into the APCB: apcb-checksum --update --apply.':
         'Écrit. Pour les réglages recopiés dans l\'APCB : apcb-checksum --update --apply.',
-    'Written. Check the effect at the next boot.': 'Écrit. Vérifie l\'effet au prochain démarrage.',
+    'Written. Check the effect at the next boot.': 'Écrit. Vérifiez l\'effet au prochain démarrage.',
     'Read the BIOS of this motherboard': 'Lire le BIOS de cette carte mère',
     'Reads the chip through memory (/dev/mem), twice, then decodes its menus. Nothing is written, neither to the '
     'BIOS nor to the disk.':
@@ -492,7 +492,7 @@ MESSAGES = {
     'Window too small (56 × 16 at least)': 'Fenêtre trop petite (56 × 16 au minimum)',
     'This machine': 'Cette machine',
     'Board': 'Carte',
-    'What do you want to do?': 'Que veux-tu faire ?',
+    'What do you want to do?': 'Que voulez-vous faire ?',
     'Writing impossible': 'Écriture impossible',
     'Texts filled by the BIOS at boot': 'Textes remplis par le BIOS au démarrage',
     'open a BIOS image or a catalog': 'ouvrir une image du BIOS ou un catalogue',
@@ -512,11 +512,11 @@ MESSAGES = {
     'Changeable': 'Modifiable',
     'BIOS flags unknown: the catalog was built before they were recorded. Build it again with the catalog '
     'command to see them.':
-        'Drapeaux du BIOS inconnus : le catalogue est antérieur à leur relevé. Refais-le avec la commande '
+        'Drapeaux du BIOS inconnus : le catalogue est antérieur à leur relevé. Refaites-le avec la commande '
         'catalog pour les voir.',
     'Copied into the APCB: no effect until the checksum is computed again (command '
     '"apcb-checksum --update --apply").':
-        'Recopié dans l\'APCB : sans effet tant que l\'empreinte n\'est pas recalculée (commande '
+        'Recopié dans l\'APCB : sans effet tant que la somme de contrôle n\'est pas recalculée (commande '
         '« apcb-checksum --update --apply »).',
     'Hidden by the BIOS in the current state: shown because the c key shows hidden settings.':
         'Caché par le BIOS dans l\'état actuel : montré parce que la touche c affiche les réglages cachés.',
@@ -536,7 +536,7 @@ MESSAGES = {
     'Mode': 'Mode',
     'write: F10 writes to the BIOS, after confirmation': 'écriture : F10 écrit dans le BIOS, après confirmation',
     'read-only: nothing will be written': 'lecture seule : rien ne sera écrit',
-    'to be able to write, run again with --write': 'pour pouvoir écrire, relance avec --write',
+    'to be able to write, run again with --write': 'pour pouvoir écrire, relancez avec --write',
     'Impossible': 'Impossible',
     'Decoding failed': 'Échec du décodage',
     'Preparing': 'Préparation',
@@ -544,7 +544,7 @@ MESSAGES = {
     'parent folder': 'dossier parent',
     'No recognized file here ("." shows everything).': 'Aucun fichier reconnu ici (« . » pour tout montrer).',
     'Red list: type {word} to write, Enter alone to give up: ':
-        'Liste rouge : tape {word} pour écrire, Entrée seule pour renoncer : ',
+        'Liste rouge : tapez {word} pour écrire, Entrée seule pour renoncer : ',
     'BIOS {version}': 'BIOS {version}',
     'Pending': 'En attente',
     'yes, but F10 only writes with --write': 'oui, mais F10 n\'écrit qu\'avec --write',
@@ -555,9 +555,9 @@ MESSAGES = {
         'Lecture seule : le BIOS ne permet pas de changer ce réglage.',
     'Setting with a callback: in the BIOS screen, changing it runs driver code, which may change others. The '
     'tool writes only this one.':
-        'Réglage à rappel : dans l\'écran du BIOS, le changer exécute du code du pilote, qui peut en '
+        'Réglage à callback : dans l\'écran du BIOS, le changer exécute du code du pilote, qui peut en '
         'modifier d\'autres. L\'outil n\'écrit que celui-ci.',
-    'The BIOS asks for a reboot after it is changed.': 'Le BIOS demande un redémarrage après l\'avoir changé.',
+    'The BIOS asks for a reboot after it is changed.': 'Le BIOS demande un redémarrage quand ce réglage change.',
     'Perhaps hidden by the BIOS: the condition depends on a variable the operating system does not see.':
         'Peut-être caché par le BIOS : la condition dépend d\'une variable que le système ne voit pas.',
     'Enter to open this menu.': 'Entrée pour ouvrir ce menu.',
@@ -572,7 +572,7 @@ MESSAGES = {
     'The backups are on a memory filesystem ({kind}): they will not survive a reboot.':
         'Les sauvegardes sont sur un système de fichiers en mémoire ({kind}) : elles ne survivront pas à un '
         'redémarrage.',
-    'Nothing for "{pattern}"': 'Rien pour « {pattern} »',
+    'Nothing for "{pattern}"': 'Aucun résultat pour « {pattern} »',
     'The BIOS settings, from Linux': 'Les réglages du BIOS, depuis Linux',
     'The menus open read-only.': 'Les menus s\'ouvrent en lecture seule.',
     'Any key to continue.': 'Une touche pour continuer.',
@@ -596,7 +596,7 @@ MESSAGES = {
     '{prompt}: back to the current value': '{prompt} : revenu à la valeur actuelle',
     'Red list ({version}): the machine may no longer boot or be reachable.':
         'Liste rouge ({version}) : la machine peut ne plus démarrer ou ne plus être joignable.',
-    'Started read-only: run again with --write to write.': 'Lancé en lecture seule : relance avec --write pour écrire.',
+    'Started read-only: run again with --write to write.': 'Lancé en lecture seule : relancez avec --write pour écrire.',
     'Write interrupted. Variables written: {names}': 'Écriture interrompue. Variables écrites : {names}',
     'Backspace': 'Retour',
     'filter': 'filtrer',
@@ -617,7 +617,7 @@ MESSAGES = {
     'Reading the chip impossible: {reason}': 'Lecture de la puce impossible : {reason}',
     'Settings with a callback (CALLBACK): in the BIOS screen, changing them runs driver code, which may change '
     'others; the tool writes only these: {names}.':
-        'Réglages à rappel (CALLBACK) : dans l\'écran du BIOS, les changer exécute du code du pilote, qui '
+        'Réglages à callback (CALLBACK) : dans l\'écran du BIOS, les changer exécute du code du pilote, qui '
         'peut en modifier d\'autres ; l\'outil n\'écrit que ceux-ci : {names}.',
     'Their changes are no longer pending; those of the others still are.':
         'Leurs changements ne sont plus en attente ; ceux des autres le restent.',
@@ -634,7 +634,7 @@ MESSAGES = {
     'Not found: {path}': 'Introuvable : {path}',
     'Quit without writing?': 'Quitter sans écrire ?',
     'Back to the home screen without writing?': 'Revenir à l\'accueil sans écrire ?',
-    '{n} change(s) will be lost.': '{n} changement(s) seront perdus.',
+    '{n} change(s) will be lost.': '{n} changement(s) seront perdu(s).',
 
     # --- ds2501.py: the red list, translated when shown -----------------------------------
     'turns off the SATA controller of the chip (0000:09:00.0): the drives attached to it disappear, and '

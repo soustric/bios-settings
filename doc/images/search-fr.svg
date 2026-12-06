@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019.2" height="706" viewBox="0 0 1019.2 706" role="img" aria-label="bios-settings">
+<title>bios-settings</title>
+<rect width="100%" height="100%" rx="10" fill="#1c1c1c"/>
+<rect width="100%" height="30" rx="10" fill="#2b2b2b"/>
+<rect y="20" width="100%" height="10" fill="#2b2b2b"/>
+<circle cx="20" cy="15" r="6" fill="#ff5f57"/>
+<circle cx="40" cy="15" r="6" fill="#febc2e"/>
+<circle cx="60" cy="15" r="6" fill="#28c840"/>
+<text x="509.6" y="19" fill="#9a9a9a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, &#x27;DejaVu Sans Mono&#x27;, monospace" font-size="12" text-anchor="middle">bios-settings</text>
+<rect x="14" y="44" width="126" height="18" fill="#87d7ff"/>
+<rect x="140" y="44" width="739.2" height="18" fill="#3a3a3a"/>
+<rect x="879.2" y="44" width="117.6" height="18" fill="#87d787"/>
+<rect x="22.4" y="116" width="537.6" height="18" fill="#005faf"/>
+<rect x="14" y="674" width="8.4" height="18" fill="#303030"/>
+<rect x="22.4" y="674" width="33.6" height="18" fill="#4e4e4e"/>
+<rect x="56" y="674" width="84" height="18" fill="#303030"/>
+<rect x="140" y="674" width="67.2" height="18" fill="#4e4e4e"/>
+<rect x="207.2" y="674" width="75.6" height="18" fill="#303030"/>
+<rect x="282.8" y="674" width="58.8" height="18" fill="#4e4e4e"/>
+<rect x="341.6" y="674" width="75.6" height="18" fill="#303030"/>
+<rect x="417.2" y="674" width="25.2" height="18" fill="#4e4e4e"/>
+<rect x="442.4" y="674" width="92.4" height="18" fill="#303030"/>
+<rect x="534.8" y="674" width="25.2" height="18" fill="#4e4e4e"/>
+<rect x="560" y="674" width="58.8" height="18" fill="#303030"/>
+<rect x="618.8" y="674" width="42" height="18" fill="#4e4e4e"/>
+<rect x="660.8" y="674" width="117.6" height="18" fill="#303030"/>
+<rect x="778.4" y="674" width="25.2" height="18" fill="#4e4e4e"/>
+<rect x="803.6" y="674" width="193.2" height="18" fill="#303030"/>
+<path d="M18.2 98V93.2Q18.2 89 22.4 89H22.4M22.4 89H30.8M190.4 89H198.8M198.8 89H207.2M207.2 89H215.6M215.6 89H224M224 89H232.4M232.4 89H240.8M240.8 89H249.2M249.2 89H257.6M257.6 89H266M266 89H274.4M274.4 89H282.8M282.8 89H291.2M291.2 89H299.6M299.6 89H308M308 89H316.4M316.4 89H324.8M324.8 89H333.2M333.2 89H341.6M341.6 89H350M350 89H358.4M358.4 89H366.8M366.8 89H375.2M375.2 89H383.6M383.6 89H392M392 89H400.4M400.4 89H408.8M408.8 89H417.2M417.2 89H425.6M425.6 89H434M434 89H442.4M442.4 89H450.8M450.8 89H459.2M459.2 89H467.6M467.6 89H476M476 89H484.4M484.4 89H492.8M492.8 89H501.2M501.2 89H509.6M509.6 89H518M518 89H526.4M526.4 89H534.8M534.8 89H543.2M543.2 89H551.6M551.6 89H560M564.2 98V93.2Q564.2 89 560 89H560M18.2 98V116M564.2 98V116M18.2 116V134M564.2 116V134M18.2 134V152M564.2 134V152M18.2 152V170M564.2 152V170M18.2 170V188M564.2 170V188M18.2 188V206M564.2 188V206M18.2 206V224M564.2 206V224M18.2 224V242M564.2 224V242M18.2 242V260M564.2 242V260M18.2 260V278M564.2 260V278M18.2 278V296M564.2 278V296M18.2 296V314M564.2 296V314M18.2 314V332M564.2 314V332M18.2 332V350M564.2 332V350M18.2 350V368M564.2 350V368M18.2 368V386M564.2 368V386M18.2 386V404M564.2 386V404M18.2 404V422M564.2 404V422M18.2 422V440M564.2 422V440M18.2 440V458M564.2 440V458M18.2 458V476M564.2 458V476M18.2 476V494M564.2 476V494M18.2 494V512M564.2 494V512M18.2 512V530M564.2 512V530M18.2 530V548M564.2 530V548M18.2 548V566M564.2 548V566M18.2 566V584M564.2 566V584M18.2 584V602M564.2 584V602M18.2 602V620M564.2 602V620M18.2 620V638M564.2 620V638M18.2 638V642.8Q18.2 647 22.4 647H22.4M22.4 647H30.8M30.8 647H39.2M39.2 647H47.6M47.6 647H56M56 647H64.4M64.4 647H72.8M72.8 647H81.2M81.2 647H89.6M89.6 647H98M98 647H106.4M106.4 647H114.8M114.8 647H123.2M123.2 647H131.6M131.6 647H140M140 647H148.4M148.4 647H156.8M156.8 647H165.2M165.2 647H173.6M173.6 647H182M182 647H190.4M190.4 647H198.8M198.8 647H207.2M207.2 647H215.6M215.6 647H224M224 647H232.4M232.4 647H240.8M240.8 647H249.2M249.2 647H257.6M257.6 647H266M266 647H274.4M274.4 647H282.8M282.8 647H291.2M291.2 647H299.6M299.6 647H308M308 647H316.4M316.4 647H324.8M324.8 647H333.2M333.2 647H341.6M341.6 647H350M350 647H358.4M358.4 647H366.8M366.8 647H375.2M375.2 647H383.6M383.6 647H392M392 647H400.4M400.4 647H408.8M408.8 647H417.2M417.2 647H425.6M551.6 647H560M564.2 638V642.8Q564.2 647 560 647H560" stroke="#5f87d7" stroke-width="1.2" fill="none"/>
+<path d="M572.6 98V93.2Q572.6 89 576.8 89H576.8M576.8 89H585.2M635.6 89H644M644 89H652.4M652.4 89H660.8M660.8 89H669.2M669.2 89H677.6M677.6 89H686M686 89H694.4M694.4 89H702.8M702.8 89H711.2M711.2 89H719.6M719.6 89H728M728 89H736.4M736.4 89H744.8M744.8 89H753.2M753.2 89H761.6M761.6 89H770M770 89H778.4M778.4 89H786.8M786.8 89H795.2M795.2 89H803.6M803.6 89H812M812 89H820.4M820.4 89H828.8M828.8 89H837.2M837.2 89H845.6M845.6 89H854M854 89H862.4M862.4 89H870.8M870.8 89H879.2M879.2 89H887.6M887.6 89H896M896 89H904.4M904.4 89H912.8M912.8 89H921.2M921.2 89H929.6M929.6 89H938M938 89H946.4M946.4 89H954.8M954.8 89H963.2M963.2 89H971.6M971.6 89H980M980 89H988.4M988.4 89H996.8M1001 98V93.2Q1001 89 996.8 89H996.8M572.6 98V116M1001 98V116M572.6 116V134M1001 116V134M572.6 134V152M1001 134V152M572.6 152V170M1001 152V170M572.6 170V188M644 179H652.4M652.4 179H660.8M660.8 179H669.2M669.2 179H677.6M677.6 179H686M686 179H694.4M694.4 179H702.8M702.8 179H711.2M711.2 179H719.6M719.6 179H728M728 179H736.4M736.4 179H744.8M744.8 179H753.2M753.2 179H761.6M761.6 179H770M770 179H778.4M778.4 179H786.8M786.8 179H795.2M795.2 179H803.6M803.6 179H812M812 179H820.4M820.4 179H828.8M828.8 179H837.2M837.2 179H845.6M845.6 179H854M854 179H862.4M862.4 179H870.8M870.8 179H879.2M879.2 179H887.6M887.6 179H896M896 179H904.4M904.4 179H912.8M912.8 179H921.2M921.2 179H929.6M929.6 179H938M938 179H946.4M946.4 179H954.8M954.8 179H963.2M963.2 179H971.6M971.6 179H980M980 179H988.4M1001 170V188M572.6 188V206M1001 188V206M572.6 206V224M1001 206V224M572.6 224V242M1001 224V242M572.6 242V260M1001 242V260M572.6 260V278M1001 260V278M572.6 278V296M1001 278V296M572.6 296V314M660.8 305H669.2M669.2 305H677.6M677.6 305H686M686 305H694.4M694.4 305H702.8M702.8 305H711.2M711.2 305H719.6M719.6 305H728M728 305H736.4M736.4 305H744.8M744.8 305H753.2M753.2 305H761.6M761.6 305H770M770 305H778.4M778.4 305H786.8M786.8 305H795.2M795.2 305H803.6M803.6 305H812M812 305H820.4M820.4 305H828.8M828.8 305H837.2M837.2 305H845.6M845.6 305H854M854 305H862.4M862.4 305H870.8M870.8 305H879.2M879.2 305H887.6M887.6 305H896M896 305H904.4M904.4 305H912.8M912.8 305H921.2M921.2 305H929.6M929.6 305H938M938 305H946.4M946.4 305H954.8M954.8 305H963.2M963.2 305H971.6M971.6 305H980M980 305H988.4M1001 296V314M572.6 314V332M1001 314V332M572.6 332V350M1001 332V350M572.6 350V368M1001 350V368M572.6 368V386M1001 368V386M572.6 386V404M1001 386V404M572.6 404V422M1001 404V422M572.6 422V440M761.6 431H770M770 431H778.4M778.4 431H786.8M786.8 431H795.2M795.2 431H803.6M803.6 431H812M812 431H820.4M820.4 431H828.8M828.8 431H837.2M837.2 431H845.6M845.6 431H854M854 431H862.4M862.4 431H870.8M870.8 431H879.2M879.2 431H887.6M887.6 431H896M896 431H904.4M904.4 431H912.8M912.8 431H921.2M921.2 431H929.6M929.6 431H938M938 431H946.4M946.4 431H954.8M954.8 431H963.2M963.2 431H971.6M971.6 431H980M980 431H988.4M1001 422V440M572.6 440V458M1001 440V458M572.6 458V476M1001 458V476M572.6 476V494M1001 476V494M572.6 494V512M1001 494V512M572.6 512V530M1001 512V530M572.6 530V548M1001 530V548M572.6 548V566M744.8 557H753.2M753.2 557H761.6M761.6 557H770M770 557H778.4M778.4 557H786.8M786.8 557H795.2M795.2 557H803.6M803.6 557H812M812 557H820.4M820.4 557H828.8M828.8 557H837.2M837.2 557H845.6M845.6 557H854M854 557H862.4M862.4 557H870.8M870.8 557H879.2M879.2 557H887.6M887.6 557H896M896 557H904.4M904.4 557H912.8M912.8 557H921.2M921.2 557H929.6M929.6 557H938M938 557H946.4M946.4 557H954.8M954.8 557H963.2M963.2 557H971.6M971.6 557H980M980 557H988.4M1001 548V566M572.6 566V584M1001 566V584M572.6 584V602M1001 584V602M572.6 602V620M1001 602V620M572.6 620V638M1001 620V638M572.6 638V642.8Q572.6 647 576.8 647H576.8M576.8 647H585.2M585.2 647H593.6M593.6 647H602M602 647H610.4M610.4 647H618.8M618.8 647H627.2M627.2 647H635.6M635.6 647H644M644 647H652.4M652.4 647H660.8M660.8 647H669.2M669.2 647H677.6M677.6 647H686M686 647H694.4M694.4 647H702.8M702.8 647H711.2M711.2 647H719.6M719.6 647H728M728 647H736.4M736.4 647H744.8M744.8 647H753.2M753.2 647H761.6M761.6 647H770M770 647H778.4M778.4 647H786.8M786.8 647H795.2M795.2 647H803.6M803.6 647H812M812 647H820.4M988.4 647H996.8M1001 638V642.8Q1001 647 996.8 647H996.8" stroke="#585858" stroke-width="1.2" fill="none"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, &#x27;DejaVu Sans Mono&#x27;, monospace" font-size="13.6" xml:space="preserve">
+<text x="22.4" y="56.96" fill="#000000" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">bios-settings</text>
+<text x="148.4" y="56.96" fill="#bcbcbc" textLength="50.4" lengthAdjust="spacingAndGlyphs">Dinson</text>
+<text x="207.2" y="56.96" fill="#bcbcbc" textLength="50.4" lengthAdjust="spacingAndGlyphs">DS2501</text>
+<text x="266" y="56.96" fill="#bcbcbc">·</text>
+<text x="282.8" y="56.96" fill="#bcbcbc" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="324.8" y="56.96" fill="#bcbcbc" textLength="109.2" lengthAdjust="spacingAndGlyphs">DS2501.A..002</text>
+<text x="442.4" y="56.96" fill="#bcbcbc">·</text>
+<text x="459.2" y="56.96" fill="#bcbcbc" textLength="159.6" lengthAdjust="spacingAndGlyphs">catalog-ds2501.json</text>
+<text x="887.6" y="56.96" fill="#000000" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs">LECTURE</text>
+<text x="954.8" y="56.96" fill="#000000" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">SEULE</text>
+<text x="22.4" y="74.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">Menus</text>
+<text x="72.8" y="74.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">du</text>
+<text x="98" y="74.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="140" y="74.96" fill="#808080">›</text>
+<text x="156.8" y="74.96" fill="#87d7ff" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs">Recherche</text>
+<text x="240.8" y="74.96" fill="#87d7ff" font-weight="bold">«</text>
+<text x="257.6" y="74.96" fill="#87d7ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">uma</text>
+<text x="291.2" y="74.96" fill="#87d7ff" font-weight="bold">»</text>
+<text x="39.2" y="92.96" fill="#afd7ff" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs">Recherche</text>
+<text x="123.2" y="92.96" fill="#afd7ff" font-weight="bold">«</text>
+<text x="140" y="92.96" fill="#afd7ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">uma</text>
+<text x="173.6" y="92.96" fill="#afd7ff" font-weight="bold">»</text>
+<text x="593.6" y="92.96" fill="#afd7ff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">Aide</text>
+<text x="47.6" y="110.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">iGPU</text>
+<text x="89.6" y="110.96" fill="#d0d0d0" textLength="109.2" lengthAdjust="spacingAndGlyphs">Configuration</text>
+<text x="400.4" y="110.96" fill="#87d7d7" textLength="151.2" lengthAdjust="spacingAndGlyphs">UMA_GAME_OPTIMIZED</text>
+<text x="585.2" y="110.96" fill="#87d7ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">UMA</text>
+<text x="618.8" y="110.96" fill="#87d7ff" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">Frame</text>
+<text x="669.2" y="110.96" fill="#87d7ff" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">buffer</text>
+<text x="728" y="110.96" fill="#87d7ff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">Size</text>
+<text x="30.8" y="128.96" fill="#d7ffff" font-weight="bold">c</text>
+<text x="47.6" y="128.96" fill="#ffffff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">UMA</text>
+<text x="81.2" y="128.96" fill="#ffffff" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">Frame</text>
+<text x="131.6" y="128.96" fill="#ffffff" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">buffer</text>
+<text x="190.4" y="128.96" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">Size</text>
+<text x="534.8" y="128.96" fill="#d7ffff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">4G</text>
+<text x="30.8" y="146.96" fill="#808080">?</text>
+<text x="47.6" y="146.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">NUMA</text>
+<text x="89.6" y="146.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">nodes</text>
+<text x="140" y="146.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">per</text>
+<text x="173.6" y="146.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">socket</text>
+<text x="476" y="146.96" fill="#808080" textLength="75.6" lengthAdjust="spacingAndGlyphs">illisible</text>
+<text x="585.2" y="146.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">Set</text>
+<text x="618.8" y="146.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">UMA</text>
+<text x="652.4" y="146.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">FB</text>
+<text x="677.6" y="146.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">size</text>
+<text x="585.2" y="182.96" fill="#87afd7" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">VALEUR</text>
+<text x="585.2" y="200.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">Actuelle</text>
+<text x="686" y="200.96" fill="#87d7d7" textLength="16.8" lengthAdjust="spacingAndGlyphs">4G</text>
+<text x="585.2" y="218.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">Par</text>
+<text x="618.8" y="218.96" fill="#808080">d</text>
+<text x="627.2" y="218.96" fill="#808080">é</text>
+<text x="635.6" y="218.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">faut</text>
+<text x="686" y="218.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">2G</text>
+<text x="585.2" y="236.96" fill="#808080" textLength="84" lengthAdjust="spacingAndGlyphs">Modifiable</text>
+<text x="686" y="236.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">non</text>
+<text x="719.6" y="236.96" fill="#808080">:</text>
+<text x="736.4" y="236.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">cach</text>
+<text x="770" y="236.96" fill="#808080">é</text>
+<text x="786.8" y="236.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">par</text>
+<text x="820.4" y="236.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">le</text>
+<text x="845.6" y="236.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="887.6" y="236.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">dans</text>
+<text x="929.6" y="236.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">l&#x27;</text>
+<text x="946.4" y="236.96" fill="#808080">é</text>
+<text x="954.8" y="236.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">tat</text>
+<text x="686" y="254.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">actuel</text>
+<text x="744.8" y="254.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">(la</text>
+<text x="778.4" y="254.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">touche</text>
+<text x="837.2" y="254.96" fill="#808080">c</text>
+<text x="854" y="254.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">montre</text>
+<text x="912.8" y="254.96" fill="#808080" textLength="25.2" lengthAdjust="spacingAndGlyphs">les</text>
+<text x="686" y="272.96" fill="#808080">r</text>
+<text x="694.4" y="272.96" fill="#808080">é</text>
+<text x="702.8" y="272.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">glages</text>
+<text x="761.6" y="272.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">cach</text>
+<text x="795.2" y="272.96" fill="#808080">é</text>
+<text x="803.6" y="272.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">s)</text>
+<text x="585.2" y="308.96" fill="#87afd7" font-weight="bold">À</text>
+<text x="602" y="308.96" fill="#87afd7" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">SAVOIR</text>
+<text x="585.2" y="326.96" fill="#d0d0d0">•</text>
+<text x="602" y="326.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">Le</text>
+<text x="627.2" y="326.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">BIOS</text>
+<text x="669.2" y="326.96" fill="#d0d0d0" textLength="58.8" lengthAdjust="spacingAndGlyphs">demande</text>
+<text x="736.4" y="326.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">un</text>
+<text x="761.6" y="326.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">red</text>
+<text x="786.8" y="326.96" fill="#d0d0d0">é</text>
+<text x="795.2" y="326.96" fill="#d0d0d0" textLength="58.8" lengthAdjust="spacingAndGlyphs">marrage</text>
+<text x="862.4" y="326.96" fill="#d0d0d0" textLength="42" lengthAdjust="spacingAndGlyphs">quand</text>
+<text x="912.8" y="326.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">ce</text>
+<text x="602" y="344.96" fill="#d0d0d0">r</text>
+<text x="610.4" y="344.96" fill="#d0d0d0">é</text>
+<text x="618.8" y="344.96" fill="#d0d0d0" textLength="42" lengthAdjust="spacingAndGlyphs">glage</text>
+<text x="669.2" y="344.96" fill="#d0d0d0" textLength="58.8" lengthAdjust="spacingAndGlyphs">change.</text>
+<text x="585.2" y="362.96" fill="#ffd75f" font-weight="bold">!</text>
+<text x="602" y="362.96" fill="#ffd75f" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">Recopi</text>
+<text x="652.4" y="362.96" fill="#ffd75f" font-weight="bold">é</text>
+<text x="669.2" y="362.96" fill="#ffd75f" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">dans</text>
+<text x="711.2" y="362.96" fill="#ffd75f" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">l&#x27;APCB</text>
+<text x="770" y="362.96" fill="#ffd75f" font-weight="bold">:</text>
+<text x="786.8" y="362.96" fill="#ffd75f" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">sans</text>
+<text x="828.8" y="362.96" fill="#ffd75f" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">effet</text>
+<text x="879.2" y="362.96" fill="#ffd75f" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">tant</text>
+<text x="921.2" y="362.96" fill="#ffd75f" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">que</text>
+<text x="954.8" y="362.96" fill="#ffd75f" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">la</text>
+<text x="602" y="380.96" fill="#ffd75f" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">somme</text>
+<text x="652.4" y="380.96" fill="#ffd75f" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">de</text>
+<text x="677.6" y="380.96" fill="#ffd75f" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">contr</text>
+<text x="719.6" y="380.96" fill="#ffd75f" font-weight="bold">ô</text>
+<text x="728" y="380.96" fill="#ffd75f" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">le</text>
+<text x="753.2" y="380.96" fill="#ffd75f" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">n&#x27;est</text>
+<text x="803.6" y="380.96" fill="#ffd75f" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">pas</text>
+<text x="837.2" y="380.96" fill="#ffd75f" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs">recalcul</text>
+<text x="904.4" y="380.96" fill="#ffd75f" font-weight="bold">é</text>
+<text x="912.8" y="380.96" fill="#ffd75f" font-weight="bold">e</text>
+<text x="602" y="398.96" fill="#ffd75f" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs">(commande</text>
+<text x="686" y="398.96" fill="#ffd75f" font-weight="bold">«</text>
+<text x="702.8" y="398.96" fill="#ffd75f" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">apcb-checksum</text>
+<text x="820.4" y="398.96" fill="#ffd75f" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs">--update</text>
+<text x="896" y="398.96" fill="#ffd75f" font-weight="bold" textLength="58.8" lengthAdjust="spacingAndGlyphs">--apply</text>
+<text x="963.2" y="398.96" fill="#ffd75f" font-weight="bold">»</text>
+<text x="971.6" y="398.96" fill="#ffd75f" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">).</text>
+<text x="585.2" y="434.96" fill="#87afd7" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">CHOIX</text>
+<text x="635.6" y="434.96" fill="#87afd7" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs">POSSIBLES</text>
+<text x="719.6" y="434.96" fill="#87afd7" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">(15)</text>
+<text x="585.2" y="452.96" fill="#d0d0d0">○</text>
+<text x="602" y="452.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">Auto</text>
+<text x="702.8" y="452.96" fill="#d0d0d0">○</text>
+<text x="719.6" y="452.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">512M</text>
+<text x="820.4" y="452.96" fill="#d0d0d0">○</text>
+<text x="837.2" y="452.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">2G</text>
+<text x="862.4" y="452.96" fill="#808080">d</text>
+<text x="870.8" y="452.96" fill="#808080">é</text>
+<text x="879.2" y="452.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">faut</text>
+<text x="585.2" y="470.96" fill="#d0d0d0">○</text>
+<text x="602" y="470.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">64M</text>
+<text x="702.8" y="470.96" fill="#d0d0d0">○</text>
+<text x="719.6" y="470.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">80M</text>
+<text x="820.4" y="470.96" fill="#d0d0d0">○</text>
+<text x="837.2" y="470.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">3G</text>
+<text x="585.2" y="488.96" fill="#d0d0d0">○</text>
+<text x="602" y="488.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">128M</text>
+<text x="702.8" y="488.96" fill="#d0d0d0">○</text>
+<text x="719.6" y="488.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">96M</text>
+<text x="820.4" y="488.96" fill="#87d7d7">●</text>
+<text x="837.2" y="488.96" fill="#87d7d7" textLength="16.8" lengthAdjust="spacingAndGlyphs">4G</text>
+<text x="862.4" y="488.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">actuel</text>
+<text x="585.2" y="506.96" fill="#d0d0d0">○</text>
+<text x="602" y="506.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">256M</text>
+<text x="702.8" y="506.96" fill="#d0d0d0">○</text>
+<text x="719.6" y="506.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">768M</text>
+<text x="820.4" y="506.96" fill="#d0d0d0">○</text>
+<text x="837.2" y="506.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">8G</text>
+<text x="585.2" y="524.96" fill="#d0d0d0">○</text>
+<text x="602" y="524.96" fill="#d0d0d0" textLength="33.6" lengthAdjust="spacingAndGlyphs">384M</text>
+<text x="702.8" y="524.96" fill="#d0d0d0">○</text>
+<text x="719.6" y="524.96" fill="#d0d0d0" textLength="16.8" lengthAdjust="spacingAndGlyphs">1G</text>
+<text x="820.4" y="524.96" fill="#d0d0d0">○</text>
+<text x="837.2" y="524.96" fill="#d0d0d0" textLength="25.2" lengthAdjust="spacingAndGlyphs">16G</text>
+<text x="585.2" y="560.96" fill="#87afd7" font-weight="bold">D</text>
+<text x="593.6" y="560.96" fill="#87afd7" font-weight="bold">É</text>
+<text x="602" y="560.96" fill="#87afd7" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">TAILS</text>
+<text x="652.4" y="560.96" fill="#87afd7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">TECHNIQUES</text>
+<text x="585.2" y="578.96" fill="#808080" textLength="92.4" lengthAdjust="spacingAndGlyphs">Identifiant</text>
+<text x="686" y="578.96" fill="#808080" textLength="109.2" lengthAdjust="spacingAndGlyphs">AmdSetup:0xc4</text>
+<text x="585.2" y="596.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">Variable</text>
+<text x="686" y="596.96" fill="#808080" textLength="75.6" lengthAdjust="spacingAndGlyphs">AmdSetup,</text>
+<text x="770" y="596.96" fill="#808080">d</text>
+<text x="778.4" y="596.96" fill="#808080">é</text>
+<text x="786.8" y="596.96" fill="#808080" textLength="50.4" lengthAdjust="spacingAndGlyphs">calage</text>
+<text x="845.6" y="596.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">0xc4,</text>
+<text x="896" y="596.96" fill="#808080">4</text>
+<text x="912.8" y="596.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">octet(s)</text>
+<text x="585.2" y="614.96" fill="#808080" textLength="33.6" lengthAdjust="spacingAndGlyphs">Type</text>
+<text x="686" y="614.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">liste</text>
+<text x="736.4" y="614.96" fill="#808080" textLength="16.8" lengthAdjust="spacingAndGlyphs">de</text>
+<text x="761.6" y="614.96" fill="#808080" textLength="42" lengthAdjust="spacingAndGlyphs">choix</text>
+<text x="812" y="614.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">(ONE_OF)</text>
+<text x="585.2" y="632.96" fill="#808080" textLength="67.2" lengthAdjust="spacingAndGlyphs">Drapeaux</text>
+<text x="686" y="632.96" fill="#808080" textLength="117.6" lengthAdjust="spacingAndGlyphs">RESET_REQUIRED</text>
+<text x="434" y="650.96" fill="#5f87d7">3</text>
+<text x="450.8" y="650.96" fill="#5f87d7">r</text>
+<text x="459.2" y="650.96" fill="#5f87d7">é</text>
+<text x="467.6" y="650.96" fill="#5f87d7" textLength="75.6" lengthAdjust="spacingAndGlyphs">sultat(s)</text>
+<text x="828.8" y="650.96" fill="#87d7ff" font-weight="bold">▾</text>
+<text x="845.6" y="650.96" fill="#87d7ff" font-weight="bold" textLength="42" lengthAdjust="spacingAndGlyphs">suite</text>
+<text x="896" y="650.96" fill="#87d7ff" font-weight="bold">:</text>
+<text x="912.8" y="650.96" fill="#87d7ff" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs">touche</text>
+<text x="971.6" y="650.96" fill="#87d7ff" font-weight="bold">i</text>
+<text x="30.8" y="686.96" fill="#ffffff" font-weight="bold">↑</text>
+<text x="39.2" y="686.96" fill="#ffffff" font-weight="bold">↓</text>
+<text x="64.4" y="686.96" fill="#949494" textLength="58.8" lengthAdjust="spacingAndGlyphs">choisir</text>
+<text x="148.4" y="686.96" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">Entr</text>
+<text x="182" y="686.96" fill="#ffffff" font-weight="bold">é</text>
+<text x="190.4" y="686.96" fill="#ffffff" font-weight="bold">e</text>
+<text x="215.6" y="686.96" fill="#949494" textLength="50.4" lengthAdjust="spacingAndGlyphs">ouvrir</text>
+<text x="291.2" y="686.96" fill="#ffffff" font-weight="bold">É</text>
+<text x="299.6" y="686.96" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs">chap</text>
+<text x="350" y="686.96" fill="#949494" textLength="50.4" lengthAdjust="spacingAndGlyphs">retour</text>
+<text x="425.6" y="686.96" fill="#ffffff" font-weight="bold">/</text>
+<text x="450.8" y="686.96" fill="#949494" textLength="67.2" lengthAdjust="spacingAndGlyphs">chercher</text>
+<text x="543.2" y="686.96" fill="#ffffff" font-weight="bold">i</text>
+<text x="568.4" y="686.96" fill="#949494" textLength="33.6" lengthAdjust="spacingAndGlyphs">aide</text>
+<text x="627.2" y="686.96" fill="#ffffff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">F10</text>
+<text x="669.2" y="686.96" fill="#949494">r</text>
+<text x="677.6" y="686.96" fill="#949494">é</text>
+<text x="686" y="686.96" fill="#949494" textLength="75.6" lengthAdjust="spacingAndGlyphs">capituler</text>
+<text x="786.8" y="686.96" fill="#ffffff" font-weight="bold">q</text>
+<text x="812" y="686.96" fill="#949494" textLength="58.8" lengthAdjust="spacingAndGlyphs">quitter</text>
+</g></svg>

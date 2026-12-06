@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1042" height="192" viewBox="0 0 1042 192" role="img" aria-label="Le fonctionnement de bios-settings : la puce du BIOS est lue par la mémoire dans une image, l&#x27;image est décodée en un catalogue des menus, et le catalogue désigne les octets des variables UEFI qui sont lues et écrites.">
+<title>Le fonctionnement de bios-settings : la puce du BIOS est lue par la mémoire dans une image, l&#x27;image est décodée en un catalogue des menus, et le catalogue désigne les octets des variables UEFI qui sont lues et écrites.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0969da"/></marker></defs>
+<rect x="1" y="16" width="176" height="112" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text x="89" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1f2328">Puce du BIOS</text>
+<text x="89" y="72" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">flash SPI, 16 Mio</text>
+<text x="89" y="91" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">inaccessible</text>
+<text x="89" y="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">à flashrom</text>
+<rect x="289" y="16" width="176" height="112" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text x="377" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1f2328">Image du BIOS</text>
+<text x="377" y="72" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#0969da">bios.bin</text>
+<text x="377" y="91" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">volumes compressés,</text>
+<text x="377" y="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">menus (IFR, HII)</text>
+<rect x="577" y="16" width="176" height="112" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text x="665" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1f2328">Catalogue</text>
+<text x="665" y="72" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#0969da">catalog.json</text>
+<text x="665" y="91" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">chaque question : variable,</text>
+<text x="665" y="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">décalage, choix, défaut</text>
+<rect x="865" y="16" width="176" height="112" rx="10" fill="#f6f8fa" stroke="#0969da" stroke-width="1.5"/>
+<text x="953" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1f2328">Variables UEFI</text>
+<text x="953" y="72" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#0969da">efivarfs</text>
+<text x="953" y="91" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">où le BIOS lit</text>
+<text x="953" y="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#59636e">ses réglages</text>
+<line x1="183" y1="72" x2="283" y2="72" stroke="#0969da" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="233" y="63" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1f2328">read-chip</text>
+<text x="233" y="90" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="11" fill="#59636e">/dev/mem</text>
+<text x="233" y="104" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="11" fill="#59636e">lue deux fois</text>
+<line x1="471" y1="72" x2="571" y2="72" stroke="#0969da" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="521" y="63" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1f2328">catalog</text>
+<text x="521" y="90" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="11" fill="#59636e">LZMA, IFR, HII</text>
+<line x1="759" y1="72" x2="859" y2="72" stroke="#0969da" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="809" y="63" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#1f2328">set · import</text>
+<text x="809" y="90" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="11" fill="#59636e">par nom</text>
+<text x="809" y="104" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="11" fill="#59636e">pas par octet</text>
+<rect x="1" y="150" width="1040" height="34" rx="8" fill="#fff1e5" stroke="#bc4c00"/>
+<text x="521" y="172" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Noto Sans&#x27;, Helvetica, Arial, sans-serif" font-size="12.5" fill="#bc4c00">Avant toute écriture : une sauvegarde vérifiée · la variable relue · une seule écriture, relue · rien sans --apply</text>
+</svg>

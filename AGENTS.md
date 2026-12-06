@@ -19,6 +19,9 @@
 - `tests/test_bios_settings.py` — the tests. They build their own images, HII packages
   and efivarfs folder, and never touch the chip or the real variables.
 - `doc/ds2501.md` — what was established on the DS2501, and how.
+- `doc/images/` — the pictures of the README: screenshots made by `doc/screenshots.py` (the
+  interface driven read-only in tmux, each screen turned into an SVG) and the diagram drawn by
+  `doc/diagram.py`. When a screen or a message they show changes, make them again.
 
 ## The rules
 
