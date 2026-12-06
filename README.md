@@ -1,0 +1,379 @@
+# bios-settings
+
+*[Version française](README.fr.md)*
+
+Read, back up and change the settings of a UEFI BIOS **from Linux**, without entering the
+BIOS setup screen. It was written for a Dinson DS2501 mini PC (Ryzen 7 5825U, AMI BIOS)
+whose setup screen stays black, and it works on any UEFI machine whose settings are
+variables the operating system can reach.
+
+Python 3.7 or later, standard library only; to write, the `chattr` command. Nothing is
+installed: run the script of the repository, as root.
+
+```
+./bios-settings               # the keyboard interface, read-only
+./bios-settings --write       # the same, where F10 may write after confirmation
+./bios-settings --help        # the commands
+./bios-settings --version
+```
+
+Without a command, the tool opens its **home screen**. It offers to **read the BIOS of
+the motherboard** (the flash chip, through memory, then the decoding of its menus: about
+ten seconds, nothing is written) or to **open a file**, a BIOS image (`.bin`, `.rom`) or
+a catalog (`.json`). The menus are then browsed as in the BIOS setup screen (see
+"Browsing with the keyboard"). Without a terminal, the tool prints its help and exits
+with an error.
+
+The messages are in English, or in French when the locale is French (`LANG=fr_FR.UTF-8`),
+when `BIOS_SETTINGS_LANG=fr`, or with `--lang fr`.
+
+## How it works
+
+A BIOS setting is one byte (or a few bytes) in a **UEFI variable**, which Linux exposes
+under `/sys/firmware/efi/efivars`. What is still needed is to know **which variable, which
+offset, which width, which values**: the description of the BIOS menus says it (the IFR,
+*Internal Forms Representation*). It sits in the BIOS image, compressed.
+
+Hence these steps:
+
+1. **Read the BIOS image** (`read-chip`). The processor maps the last 16 MiB of the chip
+   below 4 GiB, at addresses `ff000000` to `ffffffff`. They are read through `/dev/mem`,
+   twice, and the tool refuses if the two reads differ.
+2. **Decode the menus** (`catalog`): decompression of the LZMA volumes, then reading of
+   the HII string and form packages. The result is a JSON catalog of every question:
+   prompt, help, menu, variable, GUID, offset, width, options, default value and flags.
+3. **Read and back up** (`search`, `get`, `backup`, `export`).
+4. **Write** (`set`, `restore`, `import`), as a dry run until `--apply` is added.
+5. **Or do it all with the keyboard** (the interface), in the BIOS menus, as in its setup
+   screen.
+
+Why not `flashrom`? On the DS2501, the BIOS closes direct access to the chip to the
+operating system (`SpiAccessMacRomEn=0, SpiHostAccessRomEn=0`). The memory window, on the
+other hand, stays readable. Why not UEFIExtract and IFRExtractor? They are downloaded
+binaries, and the decoding needed fits in a few hundred lines that can be read.
+
+## Usage
+
+```
+D=/var/lib/bios-settings
+
+# 1. BIOS image and catalog of the menus (once per BIOS version, on the machine)
+./bios-settings read-chip $D/bios.bin                       # --reads N: N reads (2 by default)
+./bios-settings catalog $D/bios.bin $D/catalog.json
+
+# 2. Search and read
+./bios-settings search $D/catalog.json uma -d               # -d: options, help, menu, flags
+./bios-settings get $D/catalog.json "UMA Frame buffer Size"
+./bios-settings get $D/catalog.json AmdSetup:0xc4
+
+# 3. Back up (every variable, except the dump-type* crash reports)
+./bios-settings backup
+./bios-settings backup --catalog $D/catalog.json            # only those of the menus
+
+# 4. Write: first as a dry run, then for real
+./bios-settings set $D/catalog.json "UMA Frame buffer Size" 4G
+./bios-settings set $D/catalog.json "UMA Frame buffer Size" 4G --apply
+
+# Go back
+./bios-settings restore $D/backups/<date> AmdSetup --apply
+
+# 5. Export the settings by name, and apply them again (see below)
+./bios-settings export $D/catalog.json $D/settings.json
+./bios-settings export $D/catalog.json --non-default      # on screen, those that differ from the default
+./bios-settings import $D/catalog.json $D/settings.json             # dry run
+./bios-settings import $D/catalog.json $D/settings.json --apply
+
+# DS2501 only: have the BIOS copy AmdSetup into the APCB (see below)
+./bios-settings apcb-checksum --catalog $D/catalog.json
+./bios-settings apcb-checksum --update                     # dry run
+./bios-settings apcb-checksum --update --apply
+```
+
+`read-chip` and `catalog` refuse to overwrite an existing file; `catalog` also refuses an
+input in which it finds no UEFI volume, which is therefore not a BIOS image.
+
+The `--efivars FOLDER` option, placed before the command, makes the tool work on a copy of
+the efivarfs folder, for tests. On a copy, the tool does not compare the identity of the
+machine (see the safeguards).
+
+A question is designated by its exact prompt, or by its identifier `Variable:0xoffset`
+when several questions share the same name. A value is given by the label of the option
+(`4G`) or by a number (`0x1000`).
+
+**The backups** go to `/var/lib/bios-settings/backups`, or to the folder given by
+`--backups` or by the `BIOS_SETTINGS_BACKUPS` environment variable. Each one is a dated
+folder: the raw efivarfs files (attributes and data) and a `manifest.json` with the hash
+of each variable and the identity of the machine. On a system whose root filesystem lives
+in memory (unRAID, live systems), `/var/lib` does not survive a reboot: the tool says so
+after each backup, and in the F10 summary. Point `BIOS_SETTINGS_BACKUPS` at a disk.
+
+## Browsing with the keyboard
+
+```
+./bios-settings                                         # home: chip or file
+./bios-settings browse $D/catalog.json                  # a catalog directly, read-only
+./bios-settings browse $D/bios.bin --write              # or an image; F10 may write
+```
+
+The home screen shows the machine (board, BIOS version) and the mode, read-only or
+write. "Open a file" browses the folders, starting from the one that holds the backups,
+and only shows the images and the catalogs (`.` shows everything, `/` lets a path be
+typed). Leaving the menus with `q` goes back to the home screen.
+
+The menus on the left, the sheet of the selected setting on the right, in five parts:
+
+- **the help of the BIOS**, with its line breaks;
+- **Value**: current, pending, default, bounds of a number, and whether the setting can be
+  changed — otherwise why not (read-only, grayed out, hidden, invisible variable);
+- **Good to know**, in plain words: setting with a callback, reboot asked, copy into the
+  APCB, red list and its way back, condition that cannot be evaluated;
+- **Possible choices**, in columns when they are many: the chosen one full, the current
+  one and the default named, the values of the red list marked `!`;
+- **Technical details**: identifier, variable and offset, type, flags, menu.
+
+A sheet too long for the panel is read in full with `i`. The colours adapt to the
+terminal: 256 colours, 8, or none (bold and reverse).
+
+The text lines the BIOS only fills at boot (version and date of the BIOS, installed
+memory, TPM…) are `N/A` or empty in the image of the chip. On the machine, the interface
+takes them from the menu database the BIOS leaves in memory: the `HiiDB` variable of AMI
+BIOSes gives its address and size, and the tool only reads it, read-only, if
+`/proc/iomem` places it in a range reserved for the firmware. The message at the bottom
+says how many lines were taken, or why none. The catalog on disk does not change. The
+lines the BIOS only fills when their screen opens stay as they are, shown as
+"(at boot)", as well as the menus absent from this database or present several times
+(one network card per port).
+
+| Key | Effect |
+| --- | --- |
+| ↑ ↓ (or j k), Page ↑ ↓, Home, End | move |
+| Enter, → | open a menu, or choose the value of a setting |
+| Esc, ←, Backspace | back to the previous menu |
+| / | search a setting by its prompt, its help or its identifier |
+| i | read the whole sheet of the selected setting |
+| ?, F1 | every key |
+| c | also show the settings the BIOS hides (marked `c`) |
+| u | undo the pending change of the selected setting |
+| F10 or s | sum up the changes, and write them with `--write` |
+| q | back to the home screen, or quit (confirmation if changes are pending) |
+
+**Nothing is written while browsing.** A changed setting is marked `●` and stays pending.
+F10 shows the summary, before and after; in write mode, it asks for confirmation (`y`,
+or the word `risk` for the red list), backs up every readable variable of the catalog,
+then checks each variable to write: content unchanged since it was opened, NV and RT
+attributes. A single one at fault, and nothing is written. It then writes each variable
+once and reads it back. If a write fails anyway along the way, it says which variables
+are written, drops their changes from the pending ones, reads everything again and
+recalls where the backup is.
+
+**As in the BIOS, a grayed-out setting cannot be changed**, nor a read-only setting, nor a
+hidden setting, except when the `c` key shows the hidden settings. An element the BIOS
+disables (`DISABLE_IF`) is hidden and never changeable. A setting whose variable cannot
+be changed from the operating system (without NV or without RT) is refused too, before
+anything is put on hold. A condition the tool cannot evaluate (marked `?`) blocks
+nothing. Only the conditions of the setting itself count, not those of the link that
+leads to its menu: through the search (`/`), a setting of a hidden menu stays changeable
+without the `c` key.
+
+**Display conditions are evaluated with the pending values**: choosing `UMA_AUTO` in
+"iGPU Configuration" makes "UMA Frame buffer Size" disappear, as in the BIOS. When a
+condition depends on a variable the system does not see (on the DS2501, `Setup`), the tool
+cannot decide: the setting stays shown, marked `?`.
+
+## Export and import
+
+`backup` keeps raw bytes: a way back, but nothing readable. `export` writes the settings
+**by name**, in a JSON file with one setting per line, so that a `diff` between two
+exports reads at a glance:
+
+```
+{"id": "AmdSetup:0xc1", "prompt": "iGPU Configuration", "value": "UMA_GAME_OPTIMIZED", "default": "UMA_SPECIFIED", "menu": "AMD CBS > GFX Configuration", ...}
+```
+
+The header carries the identity of the machine (board, product, BIOS version). A value is
+written as the label of its option, or as a number when the label is missing or
+ambiguous. To change a setting by hand, change its `value`. `-` instead of the file: the
+standard output for `export`, the standard input for `import`. The variables invisible to
+the operating system are not exported; the tool says how many, and names those it does
+not read for another reason.
+
+`import` only changes the settings that differ from the current state, as a dry run until
+`--apply` is added, with the safeguards of `set` (red list and `--accept-risk`, callbacks,
+copy into the APCB) and a single backup before writing. It is **all or nothing**: a
+setting missing from the catalog, with another prompt, with a value not allowed,
+read-only or grayed out, and nothing is written. **The BIOS version is enforced**: the
+export must come from the machine and the BIOS of the catalog (board, product, version),
+otherwise it is refused; its offsets would no longer be valid. Display conditions are
+evaluated with the pending values, whatever the order of the file; a hidden setting is
+accepted, as by `set`.
+
+Uses: keeping the state of the BIOS in a repository and comparing it from one time to the
+next; applying it again after a *clear CMOS* or a reset to the defaults. After a BIOS
+update, the export of the old version is refused: it then serves as a list to redo by
+hand.
+
+## The AMD CBS checksum (DS2501)
+
+On AMD boards, some settings — among them the memory reserved for the graphics — are not
+read from the `AmdSetup` variable but from the **APCB**, a block stored on the chip that
+the AMD security processor reads. The DS2501 BIOS copies it from the variable when the
+settings are saved in its screen, or at boot when the checksum stored at offset 8 of the
+variable differs from the one of the APCB. Writing a setting without changing the
+checksum copies nothing: the setting stays without effect.
+
+`apcb-checksum` computes this checksum again (`bios_settings/cbs.py`) and lists the copied
+settings that differ from the default. With `--update --apply`, it stores the computed
+checksum: at the next boot, **the BIOS writes the APCB again on the chip**, and the
+security processor reads it at the boot after. What it applies of it remains to be checked
+setting by setting: on the DS2501, it applies the mode of the video memory but drops the
+forced size. UMA_GAME_OPTIMIZED gives 4 GiB there; UMA_SPECIFIED stayed at 2 GiB with
+16G as with 4G, the two sizes tried. The command refuses any other BIOS than
+`DS2501.A..002` and any variable whose structure is not the expected one. The mechanism,
+what is verified about it and what is not: `doc/ds2501.md`.
+
+With `--apply`, the command refuses to store the checksum if fields other than those
+already tried on the machine, the mode and the size of the video memory (`0xc1`, `0xc4`),
+differ from the default, unless they are accepted one by one (`--accept 0x4b,0x52`, in
+hexadecimal with `0x`): the BIOS would copy them into the APCB, which the security
+processor reads before it, and a wrong setting can prevent booting. It lists the fields
+that differ from the default, marks those never tried, and names them if given
+`--catalog`; without it, it says it only designates them by their offset.
+
+"Up to date" only says that the variable is consistent with its checksum: the tool does
+not read the APCB, and therefore does not know whether it holds these settings. The backup
+that `apcb-checksum --update --apply` takes already holds the new settings: restoring it
+only undoes the checksum, and only before the reboot. To go back on the settings
+themselves, restore the backup that `set` or F10 took before changing them.
+
+For a setting copied into the APCB, `set`, `import` and the interface say so: it has no
+effect until `apcb-checksum --update --apply`.
+
+## Safeguards of writing
+
+- **Dry run by default**: without `--apply`, nothing is written; the tool shows the old
+  and the new value, bytes included.
+- **Only the values the BIOS offers** are accepted: an option of the list, or a number
+  within the bounds of a numeric field. Field by field: what the callbacks of the BIOS
+  would change along with it is not reproduced (see the risks).
+- **A read-only setting is not written**: `set`, `import` and the interface refuse a
+  question the BIOS declares read-only (`READ_ONLY` flag).
+- **A red list for the DS2501** (`bios_settings/ds2501.py`): the settings whose writing
+  can prevent booting or cut access to the machine. SATA controller turned off; USB
+  controllers (XHCI0, XHCI1) and USB ports turned off, and "USB Port0 Disable"; in
+  `AMD_PBS_SETUP`, RAID mode of the NVMe drives, power of the SSD, DT, LAN and EVAL slots,
+  clocks of the PCIe ports ("Unused GPP Clocks Off", `CLK_REQ0` to `CLK_REQ6`) and VDDIO
+  voltage; "Custom Pstate0" on Custom; `Timeout` at 65535, the endless wait. Each entry
+  gives the reason and the way back that remains. `set` and `import` show them, as a dry
+  run as when writing, and do not write without `--accept-risk`. F10, in the interface,
+  marks these changes with a `!`, gives reason and way back, and asks to type `risk`
+  instead of `y`. After writing, `set` and F10 warn that restoring the backup assumes that
+  the machine boots and stays reachable, and give the other way back. The list only
+  applies to a catalog built under `DS2501.A..002`, and to the variable of the same name
+  and GUID. Under another BIOS, `set` and F10 warn that it no longer flags anything.
+- **Failures are told, not as a Python traceback**: a failing `chattr`, a write the
+  system refuses, a truncated backup or an unreadable manifest give an `Error:` line and a
+  non-zero exit code. If `chattr +i` fails after the write, the message says the variable
+  is written and read back. Backups are forced to disk (`fsync`) before any write to the
+  BIOS.
+- **A warning for the settings with a callback** (`CALLBACK` flag): the dry run and the
+  success message of `set`, and the F10 summary, recall that the BIOS screen would run
+  driver code, which may change other settings, and that the tool writes only this one.
+  It is not a refusal.
+- **`apcb-checksum --update --apply` refuses if fields never tried differ from the
+  default** (tried: `0xc1`, `0xc4`), except those accepted one by one with `--accept`
+  (see above).
+- **The catalog must come from this machine**: on the real variables, `set`, `import`,
+  `export` and `browse --write` compare the board, the product and the BIOS version
+  recorded when the catalog was built (`built_on`) with those of the running machine, and
+  refuse at the slightest difference, or if the catalog does not carry them; browsing
+  read-only only warns. A catalog built under another BIOS version is therefore refused.
+  The check bears on the machine where the catalog was built; for the decoded image, the
+  tool only has a hint: an image that comes from a file must contain, in clear, the
+  version of the running BIOS (on the DS2501, `DS2501.A..002` appears there once).
+  Otherwise `catalog` warns, and the catalog, like the image opened from the home screen,
+  only serves to read. The hint proves nothing for a short or common version: the safest
+  remains to read the chip of the machine, from the home screen or with `read-chip`.
+- **The variable must have the size the catalog expects.**
+- **It must be changeable from the operating system** (NV and RT attributes).
+- **`restore` refuses a backup of another machine**: on the real variables, the identity
+  recorded in its manifest (board, product, BIOS version) must be the one of the running
+  machine. Backups taken by the former French version of the tool
+  (`reglages-bios`, `manifeste.json` manifest) can still be restored.
+- **Automatic backup** before writing: every readable variable of the catalog for `set`,
+  `import` and the interface, the variable concerned for `restore` and `apcb-checksum`;
+  no backup, no write.
+- **Right before writing, the tool reads the variable again**: if it changed since the
+  read from which it computed its write, it writes nothing.
+- **A single write**, with the original attributes, then **read back**: the tool checks
+  that only the bytes of the setting changed, and exits with an error otherwise.
+- **One writer at a time**: every command run with `--apply`, and F10 in the interface,
+  take a lock (`/run/lock/bios-settings-efivars.lock`; for a copy given with `--efivars`,
+  inside the copy) before the backup. If it is already held — the interface in another
+  terminal, a script —, the tool refuses without waiting and writes nothing, not even the
+  backup.
+
+## What the tool does not know, and the risks
+
+- **The BIOS may ignore a value written.** On the DS2501, `AmdSetup` already held 16G for
+  the memory reserved for the graphics, while the system only saw 2 GiB: this setting
+  goes through the APCB, and even copied, the forced size is dropped there (see above and
+  `doc/ds2501.md`). After a write, check the real effect at reboot, not only the variable.
+- **A value the hardware does not support may prevent booting**, even if it is in the
+  menu. The way out is then the *clear CMOS* of the motherboard — nothing guarantees that
+  it also resets the UEFI variables.
+- **The callbacks of the BIOS are not reproduced.** In the BIOS screen, changing a setting
+  marked `CALLBACK` runs driver code, which may change others. On the DS2501: "DT Slot
+  Power Enable" on x4 also turns off LAN, WLAN and WWAN; "SATA Controller" on Auto sets
+  "SATA Mode" back to AHCI; "Custom Pstate0" on Custom fills the voltage and the
+  frequency. The tool writes only the setting asked, and may thus produce a combination
+  the screen would not: it warns, without refusing, and the red list covers the known
+  dangerous cases.
+- **A catalog built before the flags were recorded does not have them.** The tool says so
+  (`search -d`, interface, `set`, F10); it can then neither refuse a read-only setting nor
+  warn of a callback. Build it again with the `catalog` command.
+- **The red list is neither complete nor proven.** Its entries come from the code and the
+  menus of the BIOS; their effect was not tried. The `AMD_PBS_SETUP` settings carry the
+  labels of AMD's reference board, and their effect on the DS2501 is not established: the
+  list keeps them because NVMe drives and the network card can sit behind these PCIe
+  ports. It does not cover the fields copied into the APCB, which the allow list of
+  `apcb-checksum` guards.
+- **Display conditions are only evaluated by the interface and by `import`**, and only
+  for the common operations (comparisons, AND, OR, NOT). The commands `search`, `get` and
+  `set` list and accept settings the BIOS hides or grays out in the current state too.
+- **Only LZMA compression is supported.** A BIOS compressed otherwise (Tiano, LZMA with an
+  x86 filter) will give an incomplete catalog.
+- **The prompts come from a matching** between string packages and form packages, which
+  the image does not always declare. The tool takes the string package of the same list
+  of HII packages; failing that, the one of the same PE image; failing that, the nearest in
+  bytes. When the list or the image holds several, it takes the one that finds the most
+  strings cited. The catalog records for each question how the package was chosen
+  (`source.strings_choice`: `same-hii-list`, `same-pe-image` or `nearest`) and the
+  proportion of strings found (`source.strings_coverage`). A proportion of 1 proves
+  nothing: a big package of another module may cover everything (on the DS2501, the RAID
+  questions once carried, with a coverage of 1, the prompts of AMD Overclocking), and the
+  right package loses points on the strings the driver fills at run time. These strings
+  stay empty in the catalog: a question without a prompt shows up in the interface under
+  its identifier. What remain suppositions: `nearest`, and the choice between several
+  packages of the same image. Always check the help and the options of a question before
+  writing to it.
+- **Some variables are invisible to the operating system** (without the RT attribute): the
+  catalog describes them, but they can be neither read nor written. On the DS2501, this is
+  the case of the main `Setup` variable.
+
+## Tests
+
+```
+python3 -m unittest discover -s tests
+```
+
+They build their own images, HII packages and efivarfs folder: they touch neither the chip
+nor the real variables. A test checks that every message has its French translation.
+
+## Contributing a translation
+
+The messages are written in English in the code, wrapped in `_()`; the French
+translations are in `bios_settings/fr.py`, keyed by the English text. See `AGENTS.md`.
+
+## License
+
+MIT, see `LICENSE`.

@@ -1,0 +1,312 @@
+"""State of a browsing session: values read, changes pending, writing.
+
+No display here: it is what the keyboard interface (tui.py) and the import handle, and
+what the tests check.
+"""
+from . import ds2501, efivars, hii
+from .i18n import _
+
+
+def value_error(q, v):
+    """Returns None if the BIOS accepts value v for question q, else the reason."""
+    if v < 0 or v >= 1 << (8 * q['width']):
+        return _('0x{value:x} does not fit in {width} byte(s)').format(value=v, width=q['width'])
+    if q.get('options'):
+        if v not in {o['value'] for o in q['options']}:
+            return _('0x{value:x} is not an option the BIOS allows').format(value=v)
+    elif q['type'] == 'NUMERIC':
+        if not (q['min'] <= v <= q['max']) or (q['step'] and (v - q['min']) % q['step']):
+            return _('0x{value:x} out of the BIOS bounds: {min} to {max}, step {step}').format(
+                value=v, min=q['min'], max=q['max'], step=q['step'])
+    return None
+
+
+def label(q, v):
+    for o in q.get('options', []):
+        if o['value'] == v:
+            return o['label']
+    return None
+
+
+def describe(q, v):
+    if v is None:
+        return '?'
+    lab = label(q, v)
+    return lab if lab is not None else (str(v) if q['type'] == 'NUMERIC' else f'0x{v:x}')
+
+
+class PartialWrite(efivars.VariableError):
+    """A write failed along the way: `written` says which variables were written."""
+
+    def __init__(self, error, written, backup):
+        super().__init__(str(error) or type(error).__name__)
+        self.written = written          # [(name, guid)]
+        self.backup = backup            # the backup taken before writing
+
+
+class Session:
+    def __init__(self, cat, ev):
+        self.cat = cat
+        self.ev = ev
+        self.questions = cat['questions']
+        self.formsets = cat.get('formsets', [])
+        self.formsets_by_guid = {}
+        for i, f in enumerate(self.formsets):
+            self.formsets_by_guid.setdefault(f['guid'], i)
+        self.data = {}           # (name, guid) -> bytes, or None if unreadable
+        self.attributes = {}     # (name, guid) -> attributes, for the variables read
+        self.reasons = {}        # (name, guid) -> why unreadable
+        self.invisible = set()   # (name, guid) of the variables the system does not see
+        self.pending = {}        # (name, guid, offset, width) -> new value
+        self.reread()
+
+    # --- Reading -----------------------------------------------------------
+    def reread(self):
+        self.data.clear()
+        self.attributes.clear()
+        self.reasons.clear()
+        self.invisible.clear()
+        for q in self.questions:
+            k = (q['variable'], q['guid'])
+            if k in self.data:
+                continue
+            try:
+                a, d = self.ev.read(*k)
+            except efivars.VariableMissing:
+                self.data[k] = None
+                self.invisible.add(k)
+                self.reasons[k] = _('invisible to the operating system')
+                continue
+            except (efivars.VariableError, OSError) as e:
+                self.data[k] = None
+                self.reasons[k] = str(e)
+                continue
+            self.attributes[k] = a
+            if len(d) != q['variable_size']:
+                self.data[k] = None
+                self.reasons[k] = _('{n} bytes, the catalog expects {size}').format(n=len(d),
+                                                                                   size=q['variable_size'])
+            else:
+                self.data[k] = d
+
+    @staticmethod
+    def key(q):
+        return (q['variable'], q['guid'], q['offset'], q['width'])
+
+    def readable(self, q):
+        return self.data.get((q['variable'], q['guid'])) is not None
+
+    def reason(self, q):
+        return self.reasons.get((q['variable'], q['guid']))
+
+    def current_value(self, q):
+        d = self.data.get((q['variable'], q['guid']))
+        if d is None:
+            return None
+        return int.from_bytes(d[q['offset']:q['offset'] + q['width']], 'little')
+
+    def value(self, q):
+        """The pending value if there is one, else the current value."""
+        k = self.key(q)
+        return self.pending[k] if k in self.pending else self.current_value(q)
+
+    def default(self, q):
+        for o in q.get('options', []):
+            if o['default']:
+                return o['value']
+        if q.get('defaults'):
+            return q['defaults'][0]['value']
+        return None
+
+    # --- Conditions --------------------------------------------------------
+    def _qid_value(self, formset):
+        qids = formset.get('qids', {}) if formset else {}
+
+        def f(qid):
+            i = qids.get(str(qid))
+            return None if i is None else self.value(self.questions[i])
+        return f
+
+    def formset_of(self, q):
+        i = self.formsets_by_guid.get(q.get('formset_guid'))
+        return self.formsets[i] if i is not None else None
+
+    def state(self, conditions, formset):
+        """Returns (suppressed, grayed), each True, False or None (unknown).
+
+        A disabled element (DISABLE_IF) is both suppressed and grayed: the BIOS neither
+        shows it nor handles it."""
+        lookup = self._qid_value(formset)
+        res = {'suppress': False, 'grayout': False}
+        for kind, expr in conditions:
+            v = hii.evaluate(expr, lookup)
+            for s in (('suppress', 'grayout') if kind == 'disable' else (kind,)):
+                if v is True:
+                    res[s] = True
+                elif v is None and res[s] is False:
+                    res[s] = None
+        return res['suppress'], res['grayout']
+
+    def visible_options(self, q, everything=False):
+        formset = self.formset_of(q)
+        res = []
+        for o in q.get('options', []):
+            suppressed, _g = self.state(o.get('conditions', []), formset)
+            if everything or suppressed is not True:
+                res.append((o, suppressed))
+        return res
+
+    # --- Changes ---------------------------------------------------------------
+    def refusal(self, q, show_hidden=False):
+        """Returns None if the setting can be changed in the current state, else the reason.
+
+        Like the BIOS: a read-only (READ_ONLY), grayed or disabled setting is refused; a
+        suppressed one is not, when showing hidden settings is asked (show_hidden). A
+        condition the tool cannot evaluate blocks nothing."""
+        if q.get('flags', 0) & hii.READ_ONLY:
+            return _('read-only in the BIOS (READ_ONLY)')
+        if not self.readable(q):
+            return _('variable {name}: {reason}').format(name=q['variable'], reason=self.reason(q))
+        a = self.attributes.get((q['variable'], q['guid']), 0)
+        if not a & efivars.NV or not a & efivars.RT:
+            return _('variable {name}: attributes 0x{attributes:x}, cannot be changed from the operating '
+                     'system').format(name=q['variable'], attributes=a)
+        suppressed, grayed = self.state(q.get('conditions', []), self.formset_of(q))
+        if grayed is True:
+            return _('grayed out by the BIOS in the current state')
+        if suppressed is True and not show_hidden:
+            return _('hidden by the BIOS in the current state (the c key shows hidden settings)')
+        return None
+
+    def change(self, q, v, show_hidden=False):
+        """Puts a value on hold. Returns None, or the reason of the refusal (see refusal)."""
+        r = self.refusal(q, show_hidden) or value_error(q, v)
+        if r:
+            return r
+        k = self.key(q)
+        if v == self.current_value(q):
+            self.pending.pop(k, None)
+        else:
+            self.pending[k] = v
+        return None
+
+    def cancel(self, q):
+        self.pending.pop(self.key(q), None)
+
+    def is_pending(self, q):
+        return self.key(q) in self.pending
+
+    def changes(self):
+        """[(question, old value, new value)], one question per location."""
+        seen, res = set(), []
+        for q in self.questions:
+            k = self.key(q)
+            if k in self.pending and k not in seen:
+                seen.add(k)
+                res.append((q, self.current_value(q), self.pending[k]))
+        return res
+
+    def risks(self):
+        """[(question, old value, new value, entry)] of the pending changes that the red list
+        of the DS2501 flags (ds2501.py)."""
+        version = (self.cat.get('built_on') or {}).get('bios_version')
+        res = []
+        for q, a, n in self.changes():
+            e = ds2501.risk(q, n, version)
+            if e:
+                res.append((q, a, n, e))
+        return res
+
+    def apply(self, backups, accept_risk=False):
+        """Writes every change: backup, check of every variable, then one write per variable,
+        read back.
+
+        Returns (backup folder, [(variable, bytes changed)]). A change of the red list without
+        accept_risk, or a variable that fails the check, and nothing is written
+        (VariableError). If a write fails anyway along the way: PartialWrite, which says which
+        variables are written; their changes are no longer pending, and everything is read
+        again. The whole is done under the write lock (Efivars.lock).
+        """
+        if not self.pending:
+            return None, []
+        with self.ev.lock():
+            return self._apply(backups, accept_risk)
+
+    def _apply(self, backups, accept_risk):
+        reds = self.risks()
+        if reds and not accept_risk:
+            names = ', '.join(q['prompt'] or q['id'] for q, _a, _n, _e in reds)
+            raise efivars.VariableError(_('red list ({names}), risk not accepted: nothing is written').format(
+                names=names))
+        plan = {}                         # (name, guid) -> (new content, allowed offsets)
+        for (name, guid, offset, width), v in self.pending.items():
+            if (name, guid) not in plan:
+                read = self.data.get((name, guid))
+                if read is None:
+                    raise efivars.VariableError(_('{name}: {reason}: nothing is written').format(
+                        name=name, reason=self.reasons.get((name, guid))))
+                plan[(name, guid)] = (bytearray(read), set())
+            new, allowed = plan[(name, guid)]
+            new[offset:offset + width] = v.to_bytes(width, 'little')
+            allowed.update(range(offset, offset + width))
+        to_back_up = sorted({(q['variable'], q['guid']) for q in self.questions
+                             if self.data.get((q['variable'], q['guid'])) is not None})
+        backup_folder, m = efivars.backup(self.ev, backups, to_back_up)
+        saved = {(v['name'], v['guid']) for v in m['variables']}
+        if not set(plan) <= saved:
+            raise efivars.VariableError(_('the backup failed: nothing is written'))
+        # Every variable first: content (hence size) unchanged since it was read, NV and RT
+        # attributes. A single one at fault, and nothing is written.
+        refusals = []
+        for name, guid in plan:
+            try:
+                attributes, current = self.ev.read(name, guid)
+            except (efivars.VariableError, OSError) as e:
+                refusals.append(f'{name}: {e}')
+                continue
+            if current != self.data[(name, guid)]:
+                refusals.append(_('{name} changed since it was read').format(name=name))
+            elif not attributes & efivars.NV or not attributes & efivars.RT:
+                refusals.append(_('{name}: attributes 0x{attributes:x}, cannot be changed from the operating '
+                                  'system').format(name=name, attributes=attributes))
+        if refusals:
+            raise efivars.VariableError('; '.join(refusals) + _(': nothing is written'))
+        report, written, in_progress = [], [], None
+        try:
+            for (name, guid), (new, allowed) in plan.items():
+                in_progress = (name, guid)
+                before, after = self.ev.write(name, guid, bytes(new), expected=self.data[(name, guid)])
+                written.append(in_progress)
+                in_progress = None
+                changed = [i for i in range(len(before)) if before[i] != after[i]]
+                outside = [i for i in changed if i not in allowed]
+                if outside:
+                    raise efivars.VariableError(_('{name}: bytes changed outside the settings: {offsets}').format(
+                        name=name, offsets=outside))
+                report.append((name, len(changed)))
+        except (Exception, KeyboardInterrupt) as err:
+            raise PartialWrite(err, self._after_failure(written, in_progress, err), backup_folder) from err
+        self.pending.clear()
+        self.reread()
+        return backup_folder, report
+
+    def _after_failure(self, written, in_progress, err):
+        """Reads everything again; returns the variables written, and drops their changes from
+        the pending ones.
+
+        The one whose write failed (in_progress) counts as written if its content changed,
+        unless the write refused it because someone else had changed it."""
+        read = self.data.get(in_progress)
+        self.reread()
+        if (in_progress is not None and not isinstance(err, efivars.VariableChanged)
+                and self.data.get(in_progress) != read):
+            written = written + [in_progress]
+        for k in [k for k in self.pending if k[:2] in written]:
+            del self.pending[k]
+        return written
+
+    # --- Search ------------------------------------------------------------------
+    def search(self, pattern):
+        m = pattern.lower()
+        return [i for i, q in enumerate(self.questions)
+                if m in f"{q['prompt']} {q['help']} {q['id']}".lower()]

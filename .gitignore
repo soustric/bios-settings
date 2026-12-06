@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.ruff_cache/
+# BIOS images, catalogs, exports and backups belong to one machine: they live outside the
+# repository.
+*.bin
+*.var
+catalog*.json
+catalogue*.json
+.bios-settings.lock
