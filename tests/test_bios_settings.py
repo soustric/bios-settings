@@ -13,7 +13,7 @@ import sys
 import tempfile
 import unittest
 import uuid
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -371,7 +371,7 @@ class TestSession(TestWriting):
         s.change(cat['questions'][1], 0x1000)        # before UMA_AUTO, which suppresses it
         s.change(cat['questions'][0], 2)
         folder, report = s.apply(self.backups)
-        self.assertEqual(report, [('AmdSetup', 2)])
+        self.assertEqual(report, [('AmdSetup', str(GUID_VAR), 2)])
         after = self.content()
         self.assertEqual(after[4 + 1], 2)
         self.assertEqual(after[4 + 4:4 + 8], (0x1000).to_bytes(4, 'little'))
@@ -1025,6 +1025,138 @@ class TestSafeguards(unittest.TestCase):
         with mock.patch.object(efivars, 'volatile', return_value='tmpfs'):
             out = self.run_cli('set', self.cat, 'AmdSetup:0x4', '4G', '--apply', '--backups', self.backups)
         self.assertIn('will not survive a reboot', out)
+
+
+    # --- Found by the audit of 0.3.1 -----------------------------------------------------
+
+    def test_restore_two_variables_of_the_same_name(self):
+        """A backup that holds two AmdSetup: the way back given by set names the GUID, and works."""
+        other_guid = '11111111-2222-3333-4444-555555555555'
+        with open(self.cat) as f:
+            cat = json.load(f)
+        cat['questions'].append(dict(cat['questions'][0], guid=other_guid))  # iGPU, AmdSetup:0x1
+        with open(self.cat, 'w') as f:
+            json.dump(cat, f)
+        with open(os.path.join(self.efi, f'AmdSetup-{other_guid}'), 'wb') as f:
+            f.write(struct.pack('<I', 7) + bytes(16))
+        before = self.content()
+        out = self.run_cli('set', self.cat, 'AmdSetup:0x4', '4G', '--apply', '--backups', self.backups)
+        backup = os.path.join(self.backups, os.listdir(self.backups)[0])
+        self.assertIn(f'restore {backup} AmdSetup-{GUID_VAR} --apply', out)
+        with self.assertRaises(SystemExit) as e:
+            self.run_cli('restore', backup, 'AmdSetup', '--apply', '--backups', self.backups)
+        self.assertIn('NAME-GUID', str(e.exception.code))
+        self.run_cli('restore', backup, f'AmdSetup-{GUID_VAR}', '--apply', '--backups', self.backups)
+        self.assertEqual(self.content(), before)
+
+    def test_backups_before_the_command(self):
+        """--backups before the command is taken, or refused: never dropped in silence."""
+        self.run_cli('--backups', self.backups, 'set', self.cat, 'AmdSetup:0x4', '4G', '--apply')
+        self.assertEqual(len(os.listdir(self.backups)), 1)
+        for args in (('--backups', self.backups, 'get', self.cat, 'AmdSetup:0x4'),
+                     ('--backups', self.backups, 'set', self.cat, 'AmdSetup:0x4', '2G', '--apply',
+                      '--backups', os.path.join(self.tmp.name, 'elsewhere'))):
+            with self.subTest(args=args[2]), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
+                self.run_cli(*args)
+            self.assertEqual(e.exception.code, 2)
+        self.assertEqual(len(os.listdir(self.backups)), 1)
+
+    def test_set_refuses_a_grayed_setting(self):
+        before = self.content()
+        with open(self.cat) as f:
+            cat = json.load(f)
+        cat['questions'][1]['conditions'] = [['grayout', [['const', 1]]]]
+        with open(self.cat, 'w') as f:
+            json.dump(cat, f)
+        with self.assertRaises(SystemExit) as e:
+            self.run_cli('set', self.cat, 'AmdSetup:0x4', '4G', '--apply', '--backups', self.backups)
+        self.assertIn('grayed out', str(e.exception.code))
+        self.assertEqual(self.content(), before)
+        self.assertFalse(os.path.exists(self.backups))
+
+    def test_set_checks_the_backup_by_guid(self):
+        """A backup that only holds a variable of the same name, under another GUID, is no backup."""
+        before = self.content()
+        homonym = {'name': 'AmdSetup', 'guid': '11111111-2222-3333-4444-555555555555'}
+        failed = mock.patch.object(efivars, 'backup', return_value=(self.backups, {'variables': [homonym]}))
+        with failed, self.assertRaises(SystemExit):
+            self.run_cli('set', self.cat, 'AmdSetup:0x4', '4G', '--apply', '--backups', self.backups)
+        self.assertEqual(self.content(), before)
+
+    def test_immutable_set_back_after_ctrl_c(self):
+        calls = []
+        with self.real_variables(), \
+                mock.patch.object(efivars.subprocess, 'run', side_effect=lambda cmd, check: calls.append(cmd[1])), \
+                mock.patch.object(efivars.os, 'write', side_effect=KeyboardInterrupt), \
+                self.assertRaises(KeyboardInterrupt):
+            efivars.Efivars(self.efi).write('AmdSetup', str(GUID_VAR), bytes(16), expected=self.content()[4:])
+        self.assertEqual(calls, ['-i', '+i'])
+
+    def test_catalog_of_a_damaged_image(self):
+        img = os.path.join(self.tmp.name, 'bios.bin')
+        with open(img, 'wb') as f:
+            f.write(b'\xff' * 64 + b'_FVH' + b'\xff' * 64)
+        output = os.path.join(self.tmp.name, 'new.json')
+        with mock.patch.object(hii, 'build_catalog', side_effect=RuntimeError('broken')), \
+                self.assertRaises(SystemExit) as e:
+            self.run_cli('catalog', img, output)
+        self.assertIn('decoding failed', str(e.exception.code))
+        self.assertFalse(os.path.exists(output))
+
+
+def one_of_package(options, display=0):
+    """A one-byte ONE_OF at offset 2 with options [(value, flags)], and a one-byte NUMERIC at
+    offset 3, from 0xFB to 5 (-5 to 5 if signed), with the given display flags."""
+    ops = op(hii.OP_FORM_SET, b'\x11' * 16 + struct.pack('<HHB', 1, 0, 0), True)
+    ops += op(hii.OP_VARSTORE, GUID_VAR.bytes_le + struct.pack('<HH', 0x5000, 16) + b'AmdSetup\x00')
+    ops += op(hii.OP_FORM, struct.pack('<HH', 1, 1), True)
+    ops += op(hii.OP_ONE_OF, struct.pack('<HHHHHBB', 3, 4, 0x30, 0x5000, 2, 0, 0)
+              + struct.pack('<BBB', 0, 0xFF, 0), True)
+    for value, flags in options:
+        ops += op(hii.OP_ONE_OF_OPTION, struct.pack('<HBBB', 5, flags, 0, value))
+    ops += op(hii.OP_END, b'')
+    ops += op(hii.OP_NUMERIC, struct.pack('<HHHHHBB', 3, 4, 0x31, 0x5000, 3, 0, display)
+              + struct.pack('<BBB', 0xFB, 5, 1), True)
+    ops += op(hii.OP_END, b'') + op(hii.OP_END, b'') + op(hii.OP_END, b'')
+    return (4 + len(ops)).to_bytes(3, 'little') + bytes([hii.FORMS_PACKAGE]) + ops
+
+
+class TestDecodingEdges(unittest.TestCase):
+    """Cases found by the audit of 0.3.1."""
+
+    def catalog(self, block):
+        return hii.build_catalog([{'data': block + string_package(STRINGS)}])[0]
+
+    def test_standard_default_only(self):
+        """0x20 marks the manufacturing default; the default is the one flagged 0x10."""
+        q = self.catalog(one_of_package([(1, 0x20), (2, 0x10)]))[0]
+        self.assertEqual([o['default'] for o in q['options']], [False, True])
+        s = session.Session({'questions': []}, None)
+        self.assertEqual(s.default(q), 2)
+        q = {'options': [], 'defaults': [{'default_store': 1, 'value': 5}, {'default_store': 0, 'value': 7}]}
+        self.assertEqual(s.default(q), 7)
+        self.assertIsNone(s.default({'options': [], 'defaults': [{'default_store': 1, 'value': 5}]}))
+
+    def test_signed_numeric(self):
+        q = self.catalog(one_of_package([(1, 0x10)], display=0))[1]
+        self.assertEqual((q['min'], q['max'], q.get('signed')), (-5, 5, True))
+        self.assertIn('signed', session.value_error(q, 1))
+        self.assertEqual(session.describe(q, 0xFE), '-2')
+        q = self.catalog(one_of_package([(1, 0x10)], display=0x10))[1]   # unsigned: as read
+        self.assertEqual((q['min'], q['max'], q.get('signed')), (0xFB, 5, None))
+
+    def test_truncated_input(self):
+        """A block cut anywhere gives a catalog, possibly empty, never an exception."""
+        strings = string_package(STRINGS)
+        self.assertEqual(hii.build_catalog([{'data': strings + b'\x40\x00\x00\x02\x0e'}])[0], [])
+        # A VARSTORE cut after its header, at the end of the block
+        ops = op(hii.OP_FORM_SET, b'\x11' * 16 + struct.pack('<HHB', 1, 0, 0), True) + op(hii.OP_SUBTITLE, b'\0\0')
+        ops += bytes([hii.OP_VARSTORE, 0x1a])
+        package = (4 + len(ops)).to_bytes(3, 'little') + bytes([hii.FORMS_PACKAGE]) + ops
+        self.assertEqual(hii.build_catalog([{'data': strings + package}])[0], [])
+        block = form_package() + strings
+        for n in range(0, len(block), 7):
+            hii.build_catalog([{'data': block[:n]}])
 
 
 class TestSources(unittest.TestCase):

@@ -36,6 +36,8 @@ OP_DEFAULT = 0x5B
 
 QUESTION_TYPES = {OP_ONE_OF: 'ONE_OF', OP_NUMERIC: 'NUMERIC', OP_CHECKBOX: 'CHECKBOX'}
 NUMERIC_SIZE = {0: 1, 1: 2, 2: 4, 3: 8}
+NUMERIC_DISPLAY = 0x30         # 0: signed decimal (INT_DEC), 0x10: unsigned, 0x20: hexadecimal
+OPTION_DEFAULT = 0x10          # the standard default; 0x20 (DEFAULT_MFG) is the manufacturing one
 # EFI_IFR_TYPE_* value types: 0 to 3 = integers of 1, 2, 4, 8 bytes; 4 = boolean.
 TYPE_SIZE = {0: 1, 1: 2, 2: 4, 3: 8, 4: 1}
 
@@ -63,6 +65,10 @@ BINARY = {0x2F: 'eq', 0x30: 'ne', 0x31: 'gt', 0x32: 'ge', 0x33: 'lt', 0x34: 'le'
 
 def _int(d, p, n):
     return int.from_bytes(d[p:p + n], 'little')
+
+
+def _signed(v, width):
+    return v - (1 << (8 * width)) if v >= 1 << (8 * width - 1) else v
 
 
 # --- Strings ---------------------------------------------------------------
@@ -253,7 +259,7 @@ def form_packages(d):
         s = i - 3
         # FORM_SET: header 2, GUID 16, title 2, help 2, flags 1 = 23 bytes,
         # plus 16 per class GUID.
-        if s < 0 or not (0x17 <= (d[i + 2] & 0x7F) <= 0x60):
+        if s < 0 or i + 2 >= len(d) or not (0x17 <= (d[i + 2] & 0x7F) <= 0x60):
             continue
         length = int.from_bytes(d[s:s + 3], 'little')
         if 0x20 < length < 0x400000 and s + length <= len(d):
@@ -400,6 +406,11 @@ def parse_forms(d, package):
                     q['min'] = _int(d, p + 14, width)
                     q['max'] = _int(d, p + 14 + width, width)
                     q['step'] = _int(d, p + 14 + 2 * width, width)
+                    # Bounds that only make sense signed (display INT_DEC, e.g. -5 to 5): kept
+                    # signed and flagged, so that no write takes them for unsigned ones.
+                    low, high = _signed(q['min'], width), _signed(q['max'], width)
+                    if type_flags & NUMERIC_DISPLAY == 0 and q['min'] > q['max'] and low <= high:
+                        q['min'], q['max'], q['signed'] = low, high, True
                 if op == OP_CHECKBOX:
                     q['options'] = [{'value': 0, 'label': 'Disabled', 'default': not type_flags & 1,
                                      'conditions': []},
@@ -418,7 +429,7 @@ def parse_forms(d, package):
                 sid, fl, typ = struct.unpack_from('<HBB', d, p + 2)
                 question_conditions = len(q['conditions'])
                 q['options'].append({'value': _int(d, p + 6, TYPE_SIZE.get(typ, q['width'])),
-                                     'label': sid, 'default': bool(fl & 0x30),
+                                     'label': sid, 'default': bool(fl & OPTION_DEFAULT),
                                      'conditions': active_conditions()[question_conditions:]})
                 cited.add(sid)
                 if scope:
@@ -430,7 +441,7 @@ def parse_forms(d, package):
                     stack.append({'frame': 'other'})
             elif scope:
                 stack.append({'frame': 'other'})
-        except (struct.error, IndexError, KeyError):
+        except (struct.error, IndexError, KeyError, ValueError):     # truncated: ignored
             if scope:
                 stack.append({'frame': 'other'})
         p += n
@@ -573,7 +584,7 @@ def build_catalog(blocks):
                                 for o in q['options']],
                     'defaults': q['defaults'],
                     'conditions': [[c, e] for c, e in q['conditions']],
-                    **({k2: q[k2] for k2 in ('min', 'max', 'step') if k2 in q}),
+                    **({k2: q[k2] for k2 in ('min', 'max', 'step', 'signed') if k2 in q}),
                     'source': dict(source),
                 })
             for formset in formsets:

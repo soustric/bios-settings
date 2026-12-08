@@ -9,6 +9,8 @@ from .i18n import _
 
 def value_error(q, v):
     """Returns None if the BIOS accepts value v for question q, else the reason."""
+    if q.get('signed'):
+        return _('signed number ({min} to {max}): the tool does not change it').format(min=q['min'], max=q['max'])
     if v < 0 or v >= 1 << (8 * q['width']):
         return _('0x{value:x} does not fit in {width} byte(s)').format(value=v, width=q['width'])
     if q.get('options'):
@@ -32,7 +34,13 @@ def describe(q, v):
     if v is None:
         return '?'
     lab = label(q, v)
-    return lab if lab is not None else (str(v) if q['type'] == 'NUMERIC' else f'0x{v:x}')
+    if lab is not None:
+        return lab
+    if q['type'] != 'NUMERIC':
+        return f'0x{v:x}'
+    if q.get('signed') and v >= 1 << (8 * q['width'] - 1):
+        v -= 1 << (8 * q['width'])
+    return str(v)
 
 
 class PartialWrite(efivars.VariableError):
@@ -111,11 +119,14 @@ class Session:
         return self.pending[k] if k in self.pending else self.current_value(q)
 
     def default(self, q):
+        """The standard default: the option flagged so, else the DEFAULT of the standard store
+        (0). A manufacturing default alone is not the default the BIOS restores."""
         for o in q.get('options', []):
             if o['default']:
                 return o['value']
-        if q.get('defaults'):
-            return q['defaults'][0]['value']
+        for d in q.get('defaults', []):
+            if d.get('default_store') == 0:
+                return d['value']
         return None
 
     # --- Conditions --------------------------------------------------------
@@ -221,7 +232,7 @@ class Session:
         """Writes every change: backup, check of every variable, then one write per variable,
         read back.
 
-        Returns (backup folder, [(variable, bytes changed)]). A change of the red list without
+        Returns (backup folder, [(variable, GUID, bytes changed)]). A change of the red list without
         accept_risk, or a variable that fails the check, and nothing is written
         (VariableError). If a write fails anyway along the way: PartialWrite, which says which
         variables are written; their changes are no longer pending, and everything is read
@@ -283,7 +294,7 @@ class Session:
                 if outside:
                     raise efivars.VariableError(_('{name}: bytes changed outside the settings: {offsets}').format(
                         name=name, offsets=outside))
-                report.append((name, len(changed)))
+                report.append((name, guid, len(changed)))
         except (Exception, KeyboardInterrupt) as err:
             raise PartialWrite(err, self._after_failure(written, in_progress, err), backup_folder) from err
         self.pending.clear()

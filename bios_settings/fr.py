@@ -99,7 +99,10 @@ MESSAGES = {
     'efivarfs folder (for tests)': 'dossier efivarfs (pour les essais)',
     'without a command: F10 may write to the BIOS, after confirmation':
         'sans commande : F10 peut écrire dans le BIOS, après confirmation',
-    'without a command: folder of the backups': 'sans commande : dossier des sauvegardes',
+    'folder of the backups, for the interface or for the command that follows':
+        'dossier des sauvegardes, pour l\'interface ou pour la commande qui suit',
+    '--backups given twice, with two folders': '--backups donné deux fois, avec deux dossiers',
+    '--backups: the command {command} takes no backup': '--backups : la commande {command} ne fait pas de sauvegarde',
     'folder of the backups (default: $BIOS_SETTINGS_BACKUPS, else {default})':
         'dossier des sauvegardes (par défaut : $BIOS_SETTINGS_BACKUPS, sinon {default})',
     'copy the memory window of the chip (16 MiB below 4 GiB)': 'copier la fenêtre mémoire de la puce (16 Mio sous 4 Gio)',
@@ -211,11 +214,9 @@ MESSAGES = {
     '{id:<22} "{prompt}"  [{type}, {width} B]  current {current}':
         '{id:<22} « {prompt} »  [{type}, {width} o]  actuel {current}',
     '  unreadable: {name} ({error})': '  illisible : {name} ({error})',
-    '"{prompt}" is read-only in the BIOS (READ_ONLY): nothing is written.':
-        '« {prompt} » est en lecture seule dans le BIOS (READ_ONLY) : rien n\'est écrit.',
-    '{variable} is {n} bytes, the catalog expects {size}: a catalog of another BIOS? Nothing is written.':
-        '{variable} fait {n} octets, le catalogue en attend {size} : catalogue d\'un autre BIOS ? Rien '
-        'n\'est écrit.',
+    '"{prompt}": {reason}. Nothing is written.': '« {prompt} » : {reason}. Rien n\'est écrit.',
+    '{path}: decoding failed ({error}). Nothing is written.':
+        '{path} : échec du décodage ({error}). Rien n\'est écrit.',
     'RED LIST ({version}): {reason}': 'LISTE ROUGE ({version}) : {reason}',
     '  Possible way back: {recovery}': '  Retour possible : {recovery}',
     'WARNING: with this setting, the machine may no longer boot or be reachable, and restoring assumes both. '
@@ -276,14 +277,15 @@ MESSAGES = {
     '    help: {help}': '    aide : {help}',
     '  (default)': '  (défaut)',
     '    from {min} to {max}, step {step}': '    de {min} à {max}, pas {step}',
-    'WARNING: written, but reading back shows bytes changed outside the setting: {offsets}':
-        'ATTENTION : écrit, mais la relecture montre des octets modifiés hors du réglage : {offsets}',
     '(offsets {offsets})': '(décalages {offsets})',
 
     # --- efivars.py ---------------------------------------------------------------
     'read back differs from what was written': 'relecture différente de ce qui a été écrit',
     'manifest without a list of variables: {path}': 'manifeste sans liste de variables : {path}',
-    '{n} variables named {name} in the backup': '{n} variables nommées {name} dans la sauvegarde',
+    '{n} variables named {name} in the backup: give NAME-GUID, as the backup files are named':
+        '{n} variables nommées {name} dans la sauvegarde : donnez NOM-GUID, comme sont nommés les '
+        'fichiers de la sauvegarde',
+    'no variable {name} in the backup': 'aucune variable {name} dans la sauvegarde',
     'incomplete manifest for {name}: {folder}': 'manifeste incomplet pour {name} : {folder}',
     'truncated, or hash different from the manifest: {file}': 'tronquée, ou empreinte différente du manifeste : {file}',
     'variable unreadable: {name}-{guid}': 'variable illisible : {name}-{guid}',
@@ -344,6 +346,8 @@ MESSAGES = {
     ': nothing is written': ' : rien n\'est écrit',
     '0x{value:x} out of the BIOS bounds: {min} to {max}, step {step}':
         '0x{value:x} hors des bornes du BIOS : {min} à {max}, pas {step}',
+    'signed number ({min} to {max}): the tool does not change it':
+        'nombre signé ({min} à {max}) : l\'outil ne le modifie pas',
     '{n} bytes, the catalog expects {size}': '{n} octets, le catalogue en attend {size}',
     'red list ({names}), risk not accepted: nothing is written':
         'liste rouge ({names}), risque non accepté : rien n\'est écrit',

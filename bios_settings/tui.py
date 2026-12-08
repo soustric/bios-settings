@@ -998,7 +998,7 @@ class Menus(Screen):
             self._box(_('Failure'), [str(err), '', _('Nothing is written.'), _('Any key to go back.')], tone='danger')
             return
         self._box(_('Written and read back'),
-                  [(_('{name}: {n} byte(s) changed').format(name=n, n=k), 'box_success') for n, k in report]
+                  [(_('{name}: {n} byte(s) changed').format(name=n, n=k), 'box_success') for n, _g, k in report]
                   + ['', _('Backup: {folder}').format(folder=folder)] + self._backup_warning(folder) + effect
                   + self._way_back(reds) + [_('Any key to go back.')])
         self.say(_('Written. For the settings copied into the APCB: apcb-checksum --update --apply.') if apcb

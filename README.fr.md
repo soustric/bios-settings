@@ -143,6 +143,10 @@ en mémoire (unRAID, systèmes live), `/var/lib` ne survit pas à un redémarrag
 signale après chaque sauvegarde, et dans le récapitulatif de F10. Faites alors pointer
 `BIOS_SETTINGS_BACKUPS` vers un disque.
 
+`restore` prend le nom de la variable. Quand la sauvegarde contient deux variables du même
+nom, sous deux GUID, donnez `NOM-GUID`, le nom de son fichier sans `.var` ; c'est ce que fait
+déjà le chemin de retour qu'affichent `set`, `import` et `apcb-checksum`.
+
 ## Naviguer au clavier
 
 ```

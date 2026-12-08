@@ -137,6 +137,10 @@ the identity of the machine. On a system whose root filesystem lives in memory (
 systems), `/var/lib` does not survive a reboot: the tool says so after each backup, and in
 the F10 summary. Point `BIOS_SETTINGS_BACKUPS` at a disk.
 
+`restore` takes the name of the variable. When the backup holds two variables of the same
+name, under two GUIDs, give `NAME-GUID`, the name of its file without `.var`; the way back
+that `set`, `import` and `apcb-checksum` print already does.
+
 ## Browsing with the keyboard
 
 ```

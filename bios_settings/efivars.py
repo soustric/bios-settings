@@ -137,26 +137,29 @@ class Efivars:
                                   'operating system').format(attributes=attributes))
         path = self.path(name, guid)
         self._immutable(path, False)              # on failure: nothing is written
-        failure = None
+        failure = reset = None
         try:
-            fd = os.open(path, os.O_WRONLY)
             try:
-                buffer = struct.pack('<I', attributes) + bytes(data)
-                n = os.write(fd, buffer)
-                if n != len(buffer):
-                    failure = VariableError(_('partial write: {n} bytes of {total}').format(n=n, total=len(buffer)))
-            finally:
-                os.close(fd)
-        except OSError as e:
-            failure = VariableError(_('writing {name} refused by the system: {error}').format(name=name, error=e))
-        # The immutable attribute is set back whatever happens; if it is not, say so without
-        # hiding what the write did.
-        reset = None
-        if os.path.exists(path):
-            try:
-                self._immutable(path, True)
-            except VariableError as e:
-                reset = _('immutable attribute not set back ({error})').format(error=e)
+                fd = os.open(path, os.O_WRONLY)
+                try:
+                    buffer = struct.pack('<I', attributes) + bytes(data)
+                    n = os.write(fd, buffer)
+                    if n != len(buffer):
+                        failure = VariableError(_('partial write: {n} bytes of {total}').format(
+                            n=n, total=len(buffer)))
+                finally:
+                    os.close(fd)
+            except OSError as e:
+                failure = VariableError(_('writing {name} refused by the system: {error}').format(name=name,
+                                                                                               error=e))
+        finally:
+            # The immutable attribute is set back whatever happens, Ctrl-C included; if it is
+            # not, say so without hiding what the write did.
+            if os.path.exists(path):
+                try:
+                    self._immutable(path, True)
+                except VariableError as e:
+                    reset = _('immutable attribute not set back ({error})').format(error=e)
         if failure:
             raise VariableError(f'{failure}; {reset}') if reset else failure
         attributes2, after = self.read(name, guid)
@@ -294,15 +297,40 @@ def read_manifest(folder):
     return manifest
 
 
-def read_backup(folder, name):
-    """Returns (manifest entry, attributes, data) for a backed-up variable."""
+def _entries(manifest, variable):
+    """The entries of a manifest for `variable`: a name, or NAME-GUID as the backup files are
+    named, for when two variables share a name."""
+    entries = [v for v in manifest['variables'] if isinstance(v, dict) and v.get('name') == variable]
+    if not entries and len(variable) > 37 and variable[-37] == '-':
+        name, guid = variable[:-37], variable[-36:].lower()
+        entries = [v for v in manifest['variables'] if isinstance(v, dict) and v.get('name') == name
+                   and str(v.get('guid', '')).lower() == guid]
+    return entries
+
+
+def restore_argument(folder, name, guid):
+    """What to give restore for this variable of the backup: its name, or NAME-GUID when the
+    name alone is ambiguous."""
+    try:
+        manifest = read_manifest(folder)
+    except VariableError:
+        return f'{name}-{guid}'
+    return name if len(_entries(manifest, name)) == 1 else f'{name}-{guid}'
+
+
+def read_backup(folder, variable):
+    """Returns (manifest entry, attributes, data) for a backed-up variable, given by its name
+    or by NAME-GUID."""
     manifest = read_manifest(folder)
-    entries = [v for v in manifest['variables'] if isinstance(v, dict) and v.get('name') == name]
-    if len(entries) != 1:
-        raise VariableError(_('{n} variables named {name} in the backup').format(n=len(entries), name=name))
+    entries = _entries(manifest, variable)
+    if len(entries) > 1:
+        raise VariableError(_('{n} variables named {name} in the backup: give NAME-GUID, as the backup files '
+                              'are named').format(n=len(entries), name=variable))
+    if not entries:
+        raise VariableError(_('no variable {name} in the backup').format(name=variable))
     e = entries[0]
     if not all(isinstance(e.get(c), str) for c in ('guid', 'file', 'sha256')):
-        raise VariableError(_('incomplete manifest for {name}: {folder}').format(name=name, folder=folder))
+        raise VariableError(_('incomplete manifest for {name}: {folder}').format(name=variable, folder=folder))
     try:
         with open(os.path.join(folder, e['file']), 'rb') as f:
             raw = f.read()

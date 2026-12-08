@@ -133,6 +133,9 @@ def cmd_catalog(a):
         cat = sources.catalog_from_image(img, os.path.abspath(a.image))
     except sources.SourceError as e:
         sys.exit(_('{path}: {error}. Nothing is written.').format(path=a.image, error=e))
+    except Exception as e:  # noqa: BLE001 - any file can make the decoding fail
+        sys.exit(_('{path}: decoding failed ({error}). Nothing is written.').format(
+            path=a.image, error=f'{type(e).__name__}: {e}'))
     with open(a.output, 'x') as f:
         json.dump(cat, f, indent=1, ensure_ascii=False)
     qs = cat['questions']
@@ -196,6 +199,17 @@ def cmd_backup(a):
                 'Set BIOS_SETTINGS_BACKUPS, or --backups, to a folder on a disk.').format(kind=kind))
 
 
+def _partial_write(e):
+    """Exits after a write that failed along the way, saying what is written and how to go back."""
+    written = ', '.join(name for name, _g in e.written) or _('none')
+    message = _('Error while writing: {error}\nVariables written: {written}\nBackup taken before: {folder}').format(
+        error=e, written=written, folder=e.backup)
+    if e.written:
+        message += '\n' + _('To go back: restore {folder} VARIABLE --apply, for each of: {names}').format(
+            folder=e.backup, names=', '.join(efivars.restore_argument(e.backup, n, g) for n, g in e.written))
+    sys.exit(message)
+
+
 def cmd_set(a):
     cat = _load(a.catalog)
     q = _find(cat, a.question)
@@ -203,15 +217,18 @@ def cmd_set(a):
     mismatch = sources.catalog_mismatch(cat, ev)
     if mismatch:
         sys.exit(mismatch + ' ' + _('Nothing is written.'))
-    if q.get('flags', 0) & hii.READ_ONLY:
-        sys.exit(_('"{prompt}" is read-only in the BIOS (READ_ONLY): nothing is written.').format(prompt=q['prompt']))
-    attributes, before = ev.read(q['variable'], q['guid'])
-    if len(before) != q['variable_size']:
-        sys.exit(_('{variable} is {n} bytes, the catalog expects {size}: a catalog of another BIOS? Nothing is '
-                   'written.').format(variable=q['variable'], n=len(before), size=q['variable_size']))
+    # The same checks as F10: read-only, grayed or disabled, variable unreadable, of another
+    # size or not changeable. A hidden setting is not refused: it is named on purpose.
+    s = Session(cat, ev)
+    refusal = s.refusal(q, show_hidden=True)
+    if refusal:
+        sys.exit(_('"{prompt}": {reason}. Nothing is written.').format(prompt=q['prompt'] or q['id'],
+                                                                      reason=refusal))
+    k = (q['variable'], q['guid'])
+    attributes, before = s.attributes[k], s.data[k]
     new = _interpret(q, a.value)
     o, n = q['offset'], q['width']
-    old = int.from_bytes(before[o:o + n], 'little')
+    old = s.current_value(q)
     after = bytearray(before)
     after[o:o + n] = new.to_bytes(n, 'little')
     print(f"{q['id']} \"{q['prompt']}\"")
@@ -241,25 +258,25 @@ def cmd_set(a):
         return
     if red and not a.accept_risk:
         sys.exit(_('Red list setting: nothing is written. Add --accept-risk to write it anyway.'))
-    folder, m = efivars.backup(ev, a.backups, _catalog_variables(cat, ev))
-    if not any(v['name'] == q['variable'] for v in m['variables']):
-        sys.exit(_('Backing up the variable failed: nothing is written.'))
+    refusal = s.change(q, new, show_hidden=True)
+    if refusal:
+        sys.exit(_('"{prompt}": {reason}. Nothing is written.').format(prompt=q['prompt'] or q['id'],
+                                                                      reason=refusal))
+    try:
+        folder, report = s.apply(a.backups, accept_risk=bool(red))
+    except PartialWrite as e:
+        _partial_write(e)
     _backed_up(folder)
-    bef, aft = ev.write(q['variable'], q['guid'], bytes(after), expected=before)
-    changed = [i for i in range(len(bef)) if bef[i] != aft[i]]
-    back = _('To go back: restore {folder} {variable} --apply').format(folder=folder, variable=q['variable'])
-    if red:
-        back += '\n' + _('WARNING: with this setting, the machine may no longer boot or be reachable, and restoring '
-                         'assumes both. Other way back: {recovery}').format(recovery=_(red.recovery))
-    if any(not (o <= i < o + n) for i in changed):
-        sys.exit(_('WARNING: written, but reading back shows bytes changed outside the setting: {offsets}').format(
-            offsets=changed) + '\n' + back)
-    print(_('Written and read back: {n} byte(s) changed.').format(n=len(changed)))
+    print(_('Written and read back: {n} byte(s) changed.').format(n=report[0][2]))
     print(_effect(cat, q))
     if q.get('flags', 0) & hii.CALLBACK:
         print(_('BIOS callback (CALLBACK): only this setting is written; in the BIOS screen, this choice would '
                 'have run driver code, which may change other settings.'))
-    print(back)
+    print(_('To go back: restore {folder} {variable} --apply').format(
+        folder=folder, variable=efivars.restore_argument(folder, *k)))
+    if red:
+        print(_('WARNING: with this setting, the machine may no longer boot or be reachable, and restoring '
+                'assumes both. Other way back: {recovery}').format(recovery=_(red.recovery)))
 
 
 def cmd_restore(a):
@@ -367,15 +384,15 @@ def cmd_apcb_checksum(a):
     if never:
         sys.exit(refusal + '\n' + _('Nothing is written.'))
     folder, m = efivars.backup(ev, a.backups, [(cbs.NAME, cbs.GUID)])
-    if not any(v['name'] == cbs.NAME for v in m['variables']):
+    if not any(v['name'] == cbs.NAME and v['guid'] == cbs.GUID for v in m['variables']):
         sys.exit(_('Backing up the variable failed: nothing is written.'))
     _backed_up(folder)
     bef, aft = ev.write(cbs.NAME, cbs.GUID, after, expected=data)
     changed = [i for i in range(len(bef)) if bef[i] != aft[i]]
     if any(not (8 <= i < 12) for i in changed):
         sys.exit(_('WARNING: written, but reading back shows bytes changed outside the checksum: {offsets}\n'
-                   'To go back: restore {folder} {name} --apply').format(offsets=changed, folder=folder,
-                                                                         name=cbs.NAME))
+                   'To go back: restore {folder} {name} --apply').format(
+                       offsets=changed, folder=folder, name=efivars.restore_argument(folder, cbs.NAME, cbs.GUID)))
     print(_('Written and read back: {n} byte(s) changed.').format(n=len(changed)))
     print(_('At the next boot, the BIOS copies the variable into the APCB (it writes the chip); the\n'
             'security processor reads it at the boot after. Check the real effect then: it does not\n'
@@ -384,7 +401,8 @@ def cmd_apcb_checksum(a):
             '  restore {folder} {name} --apply\n'
             'This backup only undoes the checksum, and only before that boot: it already holds the new\n'
             'settings. After a boot, to go back on the settings themselves, restore the backup taken by\n'
-            'set or by F10 before changing them.').format(folder=folder, name=cbs.NAME))
+            'set or by F10 before changing them.').format(
+                folder=folder, name=efivars.restore_argument(folder, cbs.NAME, cbs.GUID)))
 
 
 def cmd_export(a):
@@ -473,16 +491,14 @@ def cmd_import(a):
     try:
         folder, report = s.apply(a.backups, accept_risk=bool(reds))
     except PartialWrite as e:
-        written = ', '.join(name for name, _g in e.written) or _('none')
-        sys.exit(_('Error while writing: {error}\nVariables written: {written}\nBackup taken before: {folder}').format(
-            error=e, written=written, folder=e.backup))
-    for name, k in report:
+        _partial_write(e)
+    for name, _g, k in report:
         print(_('Written and read back: {name}, {n} byte(s) changed.').format(name=name, n=k))
     _backed_up(folder)
     print(_('Takes effect at the next boot, except for the settings copied into the APCB: after '
             '"apcb-checksum --update --apply".') if apcb else _('Takes effect at the next boot.'))
     print(_('To go back: restore {folder} VARIABLE --apply, for each of: {names}').format(
-        folder=folder, names=', '.join(name for name, _k in report)))
+        folder=folder, names=', '.join(efivars.restore_argument(folder, name, g) for name, g, _k in report)))
     if reds:
         print(_('WARNING: with the red list settings, the machine may no longer boot or be reachable, and '
                 'restoring assumes both.'))
@@ -542,8 +558,8 @@ def main(argv=None):
     p.add_argument('--efivars', default=efivars.EFIVARS, help=_('efivarfs folder (for tests)'))
     p.add_argument('--write', action='store_true', dest='write_interface',
                    help=_('without a command: F10 may write to the BIOS, after confirmation'))
-    p.add_argument('--backups', default=BACKUPS, dest='backups_interface',
-                   help=_('without a command: folder of the backups'))
+    p.add_argument('--backups', dest='backups_interface',
+                   help=_('folder of the backups, for the interface or for the command that follows'))
     s = p.add_subparsers(dest='command', metavar='COMMAND')
     backups_help = _('folder of the backups (default: $BIOS_SETTINGS_BACKUPS, else {default})').format(
         default='/var/lib/bios-settings/backups')
@@ -567,12 +583,12 @@ def main(argv=None):
 
     c = s.add_parser('backup', help=_('back up the UEFI variables'))
     c.add_argument('--catalog', help=_('back up only the variables of this catalog'))
-    c.add_argument('--backups', default=BACKUPS, help=backups_help)
+    c.add_argument('--backups', help=backups_help)
     c.set_defaults(f=cmd_backup)
 
     c = s.add_parser('set', help=_('change a setting (dry run without --apply)'))
     c.add_argument('catalog'); c.add_argument('question'); c.add_argument('value')
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', default=BACKUPS, help=backups_help)
+    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
     c.add_argument('--accept-risk', action='store_true', help=_('also write a setting of the DS2501 red list'))
     c.set_defaults(f=cmd_set)
 
@@ -583,7 +599,7 @@ def main(argv=None):
 
     c = s.add_parser('import', help=_('apply an export again (dry run without --apply)'))
     c.add_argument('catalog'); c.add_argument('file', help=_('an export, or - for the standard input'))
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', default=BACKUPS, help=backups_help)
+    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
     c.add_argument('--accept-risk', action='store_true', help=_('also write the settings of the DS2501 red list'))
     c.set_defaults(f=cmd_import)
 
@@ -591,12 +607,12 @@ def main(argv=None):
                                       'a file, the home screen of the interface'))
     c.add_argument('catalog', nargs='?', help=_('a catalog (.json) or a BIOS image (.bin)'))
     c.add_argument('--write', action='store_true', help=_('F10 may write to the BIOS, after confirmation'))
-    c.add_argument('--backups', default=BACKUPS, help=backups_help)
+    c.add_argument('--backups', help=backups_help)
     c.set_defaults(f=cmd_browse)
 
     c = s.add_parser('restore', help=_('put a variable back from a backup (dry run without --apply)'))
     c.add_argument('backup'); c.add_argument('variable')
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', default=BACKUPS, help=backups_help)
+    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
     c.set_defaults(f=cmd_restore)
 
     c = s.add_parser('apcb-checksum', help=_('AMD CBS checksum of the DS2501: check it, or compute it again so '
@@ -604,7 +620,7 @@ def main(argv=None):
                                              '--apply)'))
     c.add_argument('--catalog', help=_('to name the settings'))
     c.add_argument('--update', action='store_true', help=_('replace the stored checksum with the computed one'))
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', default=BACKUPS, help=backups_help)
+    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
     c.add_argument('--accept', default='', metavar='0x4b,0x52',
                    help=_('also copy these fields, beyond those tried on the machine (0xc1, 0xc4)'))
     c.set_defaults(f=cmd_apcb_checksum)
@@ -614,9 +630,20 @@ def main(argv=None):
         if not _terminal():
             p.print_help(sys.stderr)
             sys.exit('\n' + _('Without a terminal, no interface: give a command.'))
-        a.f, a.catalog, a.write, a.backups = cmd_browse, None, False, a.backups_interface
-    elif a.write_interface and a.command != 'browse':
-        p.error(_('--write before the command only applies to the interface (browse, or no command)'))
+        a.f, a.catalog, a.write, a.backups = cmd_browse, None, False, a.backups_interface or BACKUPS
+    else:
+        if a.write_interface and a.command != 'browse':
+            p.error(_('--write before the command only applies to the interface (browse, or no command)'))
+        # --backups before the command must not be dropped in silence: the backup would land
+        # elsewhere than asked.
+        if a.backups_interface is not None:
+            if not hasattr(a, 'backups'):
+                p.error(_('--backups: the command {command} takes no backup').format(command=a.command))
+            if a.backups is not None and a.backups != a.backups_interface:
+                p.error(_('--backups given twice, with two folders'))
+            a.backups = a.backups or a.backups_interface
+        if hasattr(a, 'backups'):
+            a.backups = a.backups or BACKUPS
     try:
         if getattr(a, 'apply', False):
             # The lock before the backup: a refusal must leave nothing behind.
