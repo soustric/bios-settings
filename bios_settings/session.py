@@ -23,6 +23,20 @@ def value_error(q, v):
     return None
 
 
+def _possible_default(q, v):
+    """A value the setting can hold: an option, or within the bounds (signed ones compared
+    signed). The step is not checked: a BIOS default need not follow it."""
+    if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v < 1 << (8 * q['width']):
+        return False
+    if q.get('options'):
+        return v in {o['value'] for o in q['options']}
+    if q['type'] == 'NUMERIC':
+        if q.get('signed'):
+            v = v - (1 << (8 * q['width'])) if v >= 1 << (8 * q['width'] - 1) else v
+        return q['min'] <= v <= q['max']
+    return True
+
+
 def outside(q):
     """Why a setting that does not fit in its variable is not read."""
     return _('{width} byte(s) at offset {offset}, beyond the end of the variable ({size} bytes)').format(
@@ -135,13 +149,16 @@ class Session:
 
     def default(self, q):
         """The standard default: the option flagged so, else the DEFAULT of the standard store
-        (0). A manufacturing default alone is not the default the BIOS restores."""
+        (0). A manufacturing default alone is not the default the BIOS restores. None when
+        unknown: a default computed by an expression, or a value the setting does not accept
+        (a catalog built before 0.3.4 read the first byte of the expression as the value)."""
         for o in q.get('options', []):
             if o['default']:
                 return o['value']
         for d in q.get('defaults', []):
             if d.get('default_store') == 0:
-                return d['value']
+                v = d.get('value')
+                return v if _possible_default(q, v) else None
         return None
 
     # --- Conditions --------------------------------------------------------

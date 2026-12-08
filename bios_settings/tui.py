@@ -566,7 +566,8 @@ class Menus(Screen):
             elif el['kind'] == 'subtitle':
                 line = Line('subtitle', el.get('text') or '', element=el)
             else:
-                line = Line('text', el.get('text') or '', _text_value(el.get('text2')), element=el)
+                value = _('bit field: not handled') if el.get('bit_field') else _text_value(el.get('text2'))
+                line = Line('text', el.get('text') or '', value, element=el)
             line.suppressed = suppressed if line.suppressed is not True else True
             line.grayed = line.grayed or grayed
             res.append(line)

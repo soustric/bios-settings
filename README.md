@@ -128,7 +128,8 @@ machine (see the safeguards). A folder mounted as efivarfs, in a container for e
 as the real variables, wherever it is.
 
 A question is designated by its exact prompt, or by its identifier `Variable:0xoffset` when
-several questions share the same name. A value is given by the label of the option (`4G`) or
+several questions share the same name. When two variables share a name under two GUIDs, the
+identifier carries the start of the GUID: `Setup-80e1202e:0x0`. A value is given by the label of the option (`4G`) or
 by a number (`0x1000`).
 
 **The backups** go to `/var/lib/bios-settings/backups`, or to the folder given by `--backups`
@@ -395,6 +396,15 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
 - **Some variables are invisible to the operating system** (without the RT attribute): the
   catalog describes them, but they can be neither read nor written. On the DS2501, this is the
   case of the main `Setup` variable.
+- **Settings stored bit by bit are left out.** EDK2 can pack several settings into one byte
+  (a structure with bit fields): the tool reads and writes whole bytes, so a write would change
+  the neighbouring settings. The catalog command counts them; the interface shows them as text,
+  "bit field: not handled". The DS2501 has none.
+- **A default computed by an expression is not shown.** The BIOS computes it when it loads its
+  defaults (on the DS2501, three settings of the Intel network card take the value of another
+  question); the tool does not reproduce that.
+- **A catalog built before 0.3.4** keeps the old identifiers of the two `Setup` variables, and
+  may hold settings stored bit by bit: build it again with the `catalog` command.
 
 </details>
 

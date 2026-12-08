@@ -33,6 +33,12 @@ OP_VARSTORE = 0x24
 OP_VARSTORE_EFI = 0x26
 OP_END = 0x29
 OP_DEFAULT = 0x5B
+OP_GUID = 0x5F
+
+# EDK2 wraps a question of a structure with bit fields in a GUID opcode of this GUID; its
+# offset is then in bits, and its width in the type flags. The tool leaves these questions
+# out of the catalog: read as bytes, a write would change the neighbouring settings.
+BIT_VARSTORE_GUID = uuid.UUID('82ddd68b-9163-4187-9b27-20a8fd60a71d')
 
 QUESTION_TYPES = {OP_ONE_OF: 'ONE_OF', OP_NUMERIC: 'NUMERIC', OP_CHECKBOX: 'CHECKBOX'}
 NUMERIC_SIZE = {0: 1, 1: 2, 2: 4, 3: 8}
@@ -40,6 +46,8 @@ NUMERIC_DISPLAY = 0x30         # 0: signed decimal (INT_DEC), 0x10: unsigned, 0x
 OPTION_DEFAULT = 0x10          # the standard default; 0x20 (DEFAULT_MFG) is the manufacturing one
 # EFI_IFR_TYPE_* value types: 0 to 3 = integers of 1, 2, 4, 8 bytes; 4 = boolean.
 TYPE_SIZE = {0: 1, 1: 2, 2: 4, 3: 8, 4: 1}
+# A DEFAULT of type OTHER has no value: it opens a scope whose expression computes it.
+TYPE_OTHER = 8
 
 CONDITIONS = {OP_SUPPRESS_IF: 'suppress', OP_GRAY_OUT_IF: 'grayout', OP_DISABLE_IF: 'disable'}
 
@@ -404,6 +412,9 @@ def parse_forms(d, package):
                 name = bytes(d[p + 26:p + n]).split(b'\x00')[0].decode('ascii', 'replace')
                 variables[vid] = {'name': name, 'guid': str(guid), 'size': size,
                                   'kind': 'VARSTORE_EFI', 'attributes': attributes}
+            elif op == OP_GUID and scope:
+                bits = uuid.UUID(bytes_le=bytes(d[p + 2:p + 18])) == BIT_VARSTORE_GUID
+                stack.append({'frame': 'bits' if bits else 'other'})
             elif op in QUESTION_TYPES:
                 prompt, help_, qid, vid, offset, qf = struct.unpack_from('<HHHHHB', d, p + 2)
                 type_flags = d[p + 13]           # those of the type (width, a checkbox's default)
@@ -415,6 +426,8 @@ def parse_forms(d, package):
                      'form': form['title'] if form else None,
                      'formset_guid': formset['guid'] if formset else None,
                      'conditions': active_conditions()}
+                if any(c['frame'] == 'bits' for c in stack):
+                    q['bits'] = True
                 if op == OP_NUMERIC:
                     q['min'] = _int(d, p + 14, width)
                     q['max'] = _int(d, p + 14 + width, width)
@@ -449,7 +462,10 @@ def parse_forms(d, package):
                     stack.append({'frame': 'other'})
             elif op == OP_DEFAULT and q is not None:
                 did, typ = struct.unpack_from('<HB', d, p + 2)
-                q['defaults'].append({'default_store': did, 'value': _int(d, p + 5, TYPE_SIZE.get(typ, 1))})
+                if typ in TYPE_SIZE:
+                    q['defaults'].append({'default_store': did, 'value': _int(d, p + 5, TYPE_SIZE[typ])})
+                elif typ == TYPE_OTHER:          # the first byte would be that of the expression
+                    q['defaults'].append({'default_store': did, 'computed': True})
                 if scope:
                     stack.append({'frame': 'other'})
             elif scope:
@@ -580,7 +596,7 @@ def build_catalog(blocks):
             indices = {}                       # local index -> global index
             for il, q in enumerate(questions):
                 v = variables.get(q['varstore'])
-                if v is None:
+                if v is None or q.get('bits'):
                     continue
                 indices[il] = len(result)
                 result.append({
@@ -613,6 +629,8 @@ def build_catalog(blocks):
                                 q = questions[el['local_index']]
                                 e = {'kind': 'text', 'text': txt(q['prompt']), 'help': txt(q['help']),
                                      'conditions': e['conditions'], 'no_variable': True}
+                                if q.get('bits'):
+                                    e['bit_field'] = True
                             else:
                                 e['question'] = indices[el['local_index']]
                         else:
@@ -633,7 +651,23 @@ def build_catalog(blocks):
                 all_formsets.append({'guid': formset['guid'], 'title': txt(formset['title']),
                                      'help': txt(formset['help']), 'first': formset['first'],
                                      'forms': forms, 'qids': qids, 'source': dict(source)})
+    _distinguish_namesakes(result)
     return result, all_formsets
+
+
+def _distinguish_namesakes(questions):
+    """Two variables of the same name (the DS2501 has two Setup) would give the same
+    identifier to two settings: the identifier of their questions carries the start of the
+    GUID, all of it if that is not enough."""
+    guids = {}
+    for q in questions:
+        guids.setdefault(q['variable'], set()).add(q['guid'].lower())
+    for q in questions:
+        others = guids[q['variable']]
+        if len(others) > 1:
+            g = q['guid'].lower()
+            short = g[:8] if sum(o[:8] == g[:8] for o in others) == 1 else g
+            q['id'] = f"{q['variable']}-{short}:0x{q['offset']:x}"
 
 
 def refresh_texts(formsets, memory_formsets):

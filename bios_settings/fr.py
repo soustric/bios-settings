@@ -205,6 +205,8 @@ MESSAGES = {
     '{path} already exists.': '{path} existe déjà.',
     'yes': 'oui',
     'no': 'non',
+    '{n} setting(s) stored bit by bit, left out: the tool reads and writes whole bytes.':
+        '{n} réglage(s) stocké(s) au bit près, laissé(s) de côté : l\'outil lit et écrit des octets entiers.',
     'WARNING: the image does not carry the version of the running BIOS ({version!r}): the catalog will only '
     'serve to read, not to write.':
         'ATTENTION : l\'image ne porte pas la version du BIOS en marche ({version!r}) : le catalogue ne '
@@ -435,6 +437,7 @@ MESSAGES = {
     'arrows': 'flèches',
     'BIOS menus': 'Menus du BIOS',
     'unreadable': 'illisible',
+    'bit field: not handled': 'champ de bits : non pris en charge',
     'Help': 'Aide',
     'unknown': 'inconnu',
     'Copied into the APCB, no effect until "apcb-checksum --update --apply":':

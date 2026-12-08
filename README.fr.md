@@ -133,7 +133,8 @@ machine (voir les garde-fous). Un dossier monté en efivarfs, dans un conteneur 
 compte comme les vraies variables, où qu'il soit.
 
 Une question se désigne par son intitulé exact, ou par son identifiant `Variable:0xdécalage`
-quand plusieurs questions portent le même nom. Une valeur se donne par le libellé du choix
+quand plusieurs questions portent le même nom. Quand deux variables portent le même nom sous
+deux GUID, l'identifiant porte le début du GUID : `Setup-80e1202e:0x0`. Une valeur se donne par le libellé du choix
 (`4G`) ou par un nombre (`0x1000`).
 
 **Les sauvegardes** vont dans `/var/lib/bios-settings/backups`, ou dans le dossier indiqué par
@@ -413,6 +414,17 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
 - **Certaines variables sont invisibles pour le système** (sans l'attribut RT) : le catalogue
   les décrit, mais on ne peut ni les lire ni les écrire. Sur la DS2501, c'est le cas de la
   variable principale `Setup`.
+- **Les réglages stockés au bit près sont laissés de côté.** EDK2 peut ranger plusieurs
+  réglages dans un même octet (une structure à champs de bits) : l'outil lit et écrit des
+  octets entiers, une écriture changerait donc les réglages voisins. La commande `catalog` les
+  compte ; l'interface les montre comme du texte, « champ de bits : non pris en charge ». La
+  DS2501 n'en a pas.
+- **Une valeur par défaut calculée par une expression n'est pas affichée.** Le BIOS la calcule
+  quand il charge ses valeurs par défaut (sur la DS2501, trois réglages de la carte réseau
+  Intel reprennent la valeur d'une autre question) ; l'outil ne le reproduit pas.
+- **Un catalogue construit avant la 0.3.4** garde les anciens identifiants des deux variables
+  `Setup`, et peut contenir des réglages stockés au bit près : reconstruisez-le avec la
+  commande `catalog`.
 
 </details>
 

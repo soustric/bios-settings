@@ -119,6 +119,10 @@ def cmd_catalog(a):
             '-> {path}').format(blocks=cat['blocks'], formsets=len(cat['formsets']), questions=len(qs),
                                 path=a.output))
     print(_('variables: {list}').format(list=', '.join(f"{n} ({_('{n} B').format(n=t)})" for n, t in variables)))
+    bits = sum(e.get('bit_field', False) for fs in cat['formsets'] for f in fs['forms'].values()
+               for e in f['elements'])
+    if bits:
+        print(_('{n} setting(s) stored bit by bit, left out: the tool reads and writes whole bytes.').format(n=bits))
     if cat.get('version_missing'):
         print(_('WARNING: the image does not carry the version of the running BIOS ({version!r}): the catalog '
                 'will only serve to read, not to write.').format(version=cat['version_missing']))

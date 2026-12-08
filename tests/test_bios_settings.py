@@ -1133,9 +1133,10 @@ class TestDecodingEdges(unittest.TestCase):
         self.assertEqual([o['default'] for o in q['options']], [False, True])
         s = session.Session({'questions': []}, None)
         self.assertEqual(s.default(q), 2)
-        q = {'options': [], 'defaults': [{'default_store': 1, 'value': 5}, {'default_store': 0, 'value': 7}]}
+        q = {'type': 'NUMERIC', 'width': 1, 'min': 0, 'max': 9, 'step': 1, 'options': [],
+             'defaults': [{'default_store': 1, 'value': 5}, {'default_store': 0, 'value': 7}]}
         self.assertEqual(s.default(q), 7)
-        self.assertIsNone(s.default({'options': [], 'defaults': [{'default_store': 1, 'value': 5}]}))
+        self.assertIsNone(s.default(dict(q, defaults=[{'default_store': 1, 'value': 5}])))
 
     def test_signed_numeric(self):
         q = self.catalog(one_of_package([(1, 0x10)], display=0))[1]
@@ -1545,6 +1546,104 @@ class TestChecksumLock(unittest.TestCase):
         d = bytearray(cbs.default_data())
         d[0xc1], d[0xc4:0xc8] = 3, (0x1000).to_bytes(4, 'little')
         self.assertEqual(cbs.checksum(bytes(d)), 0x375565f8)
+
+
+def bit_field_package():
+    """A one-byte ONE_OF "UMA Frame buffer Size" at offset 2, then the same question wrapped in
+    the GUID opcode of EDK2's bit varstore (offset 13 in bits: byte 1, bit 5), as a CHECKBOX."""
+    ops = op(hii.OP_FORM_SET, b'\x11' * 16 + struct.pack('<HHB', 1, 0, 0), True)
+    ops += op(hii.OP_VARSTORE, GUID_VAR.bytes_le + struct.pack('<HH', 0x5000, 16) + b'AmdSetup\x00')
+    ops += op(hii.OP_FORM, struct.pack('<HH', 1, 1), True)
+    ops += op(hii.OP_ONE_OF, struct.pack('<HHHHHBB', 3, 4, 0x30, 0x5000, 2, 0, 0)
+              + struct.pack('<BBB', 0, 0xFF, 0), True)
+    ops += op(hii.OP_ONE_OF_OPTION, struct.pack('<HBBB', 5, 0x10, 0, 1))
+    ops += op(hii.OP_END, b'')
+    ops += op(hii.OP_GUID, hii.BIT_VARSTORE_GUID.bytes_le, True)
+    ops += op(hii.OP_CHECKBOX, struct.pack('<HHHHHBB', 7, 4, 0x31, 0x5000, 13, 0, 0), True)
+    ops += op(hii.OP_END, b'') + op(hii.OP_END, b'')               # checkbox, GUID
+    ops += op(hii.OP_END, b'') + op(hii.OP_END, b'')               # form, form set
+    return (4 + len(ops)).to_bytes(3, 'little') + bytes([hii.FORMS_PACKAGE]) + ops
+
+
+def computed_default_package():
+    """A one-byte ONE_OF at offset 2, options 0 and 1, none flagged default, whose DEFAULT
+    (store 0, type OTHER) is the value of question 0x31, as Intel's UNDI driver does."""
+    ops = op(hii.OP_FORM_SET, b'\x11' * 16 + struct.pack('<HHB', 1, 0, 0), True)
+    ops += op(hii.OP_VARSTORE, GUID_VAR.bytes_le + struct.pack('<HH', 0x5000, 16) + b'AmdSetup\x00')
+    ops += op(hii.OP_FORM, struct.pack('<HH', 1, 1), True)
+    ops += op(hii.OP_ONE_OF, struct.pack('<HHHHHBB', 3, 4, 0x30, 0x5000, 2, 0, 0)
+              + struct.pack('<BBB', 0, 0xFF, 0), True)
+    ops += op(hii.OP_ONE_OF_OPTION, struct.pack('<HBBB', 5, 0, 0, 0))
+    ops += op(hii.OP_ONE_OF_OPTION, struct.pack('<HBBB', 6, 0, 0, 1))
+    ops += op(hii.OP_DEFAULT, struct.pack('<HB', 0, hii.TYPE_OTHER), True)
+    ops += op(0x5A, b'', True)                                    # VALUE
+    ops += op(0x40, struct.pack('<H', 0x31))                      # QUESTION_REF1 0x31
+    ops += op(hii.OP_END, b'') + op(hii.OP_END, b'')              # VALUE, DEFAULT
+    ops += op(hii.OP_END, b'')                                    # ONE_OF
+    ops += op(hii.OP_END, b'') + op(hii.OP_END, b'')              # form, form set
+    return (4 + len(ops)).to_bytes(3, 'little') + bytes([hii.FORMS_PACKAGE]) + ops
+
+
+class TestOpenPoints(unittest.TestCase):
+    """The three points left open by the audit of 0.3.1."""
+
+    def build(self, *packages):
+        return hii.build_catalog([{'data': b''.join(packages) + string_package(STRINGS)}])
+
+    def test_bit_field_left_out(self):
+        """Read as a byte, the checkbox at bit 13 would be AmdSetup:0xd: a write would change
+        the whole byte, so other settings."""
+        questions, formsets = self.build(bit_field_package())
+        self.assertEqual([q['id'] for q in questions], ['AmdSetup:0x2'])
+        elements = formsets[0]['forms']['1']['elements']
+        self.assertEqual([(e['kind'], e.get('text'), e.get('bit_field')) for e in elements],
+                         [('question', None, None), ('text', 'iGPU Configuration', True)])
+
+    def test_bit_field_in_catalog_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            img = os.path.join(tmp, 'bios.bin')
+            with open(img, 'wb') as f:
+                f.write(b'\xff' * 64 + b'_FVH' + bit_field_package() + string_package(STRINGS))
+            with mock.patch('sys.stdout', new_callable=io.StringIO) as out:
+                cli.main(['catalog', img, os.path.join(tmp, 'c.json')])
+            self.assertIn('1 setting(s) stored bit by bit, left out', out.getvalue())
+
+    def test_computed_default(self):
+        """The default is computed by an expression: no value, rather than the first byte of
+        the expression (0x5a), which is not an option."""
+        q = self.build(computed_default_package())[0][0]
+        self.assertEqual(q['defaults'], [{'default_store': 0, 'computed': True}])
+        s = session.Session({'questions': []}, None)
+        self.assertIsNone(s.default(q))
+        # A catalog built before: the first byte of the expression, refused as a default
+        self.assertIsNone(s.default(dict(q, defaults=[{'default_store': 0, 'value': 0x5a}])))
+        self.assertEqual(s.default(dict(q, defaults=[{'default_store': 0, 'value': 1}])), 1)
+
+    def test_signed_default_kept(self):
+        q = self.build(one_of_package([(1, 0x10)], display=0))[0][1]
+        s = session.Session({'questions': []}, None)
+        self.assertEqual(s.default(dict(q, defaults=[{'default_store': 0, 'value': 0xFE}])), 0xFE)
+        self.assertIsNone(s.default(dict(q, defaults=[{'default_store': 0, 'value': 0x80}])))
+
+    def test_namesake_variables(self):
+        """Two variables AmdSetup under two GUID: each identifier names one setting."""
+        other = form_package().replace(GUID_VAR.bytes_le, uuid.UUID(int=0xabcdef01 << 96).bytes_le)
+        questions = self.build(form_package(), other)[0]
+        ids = [q['id'] for q in questions]
+        self.assertEqual(len(set(ids)), len(ids))
+        self.assertIn('AmdSetup-3a997502:0x1', ids)
+        self.assertIn('AmdSetup-abcdef01:0x1', ids)
+        # Alone, a variable keeps the short identifier
+        self.assertEqual([q['id'] for q in self.build(form_package())[0]], ['AmdSetup:0x1', 'AmdSetup:0x4'])
+
+    def test_namesake_same_start(self):
+        a = {'variable': 'Setup', 'guid': 'ec87d643-0000-0000-0000-000000000001', 'offset': 0}
+        b = {'variable': 'Setup', 'guid': 'EC87D643-0000-0000-0000-000000000002', 'offset': 0}
+        c = {'variable': 'Setup', 'guid': '80e1202e-0000-0000-0000-000000000000', 'offset': 0}
+        hii._distinguish_namesakes([a, b, c])
+        self.assertEqual([a['id'], b['id'], c['id']],
+                         ['Setup-ec87d643-0000-0000-0000-000000000001:0x0',
+                          'Setup-ec87d643-0000-0000-0000-000000000002:0x0', 'Setup-80e1202e:0x0'])
 
 
 def _messages():
