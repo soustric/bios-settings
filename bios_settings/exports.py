@@ -127,6 +127,9 @@ def read_export(text):
         if missing:
             raise ExportError(_('setting no. {n} ({id}): without {fields}').format(
                 n=k + 1, id=r.get('id', '?'), fields=', '.join(missing)))
+        if not isinstance(r['variable'], str) or not isinstance(r['guid'], str):
+            raise ExportError(_('setting no. {n} ({id}): variable or GUID not a text').format(
+                n=k + 1, id=r.get('id', '?')))
         if not isinstance(r['offset'], int) or not isinstance(r['width'], int):
             raise ExportError(_('setting no. {n} ({id}): offset or width not an integer').format(
                 n=k + 1, id=r.get('id', '?')))
@@ -143,7 +146,7 @@ def prepare_import(cat, session, export_):
     whatever the order of the file; a hidden setting is accepted, as by the set command, a
     grayed or read-only one is not."""
     questions, prompts = _by_location(cat)
-    errors, wanted, unchanged = [], {}, 0
+    errors, wanted, seen, unchanged = [], {}, {}, 0
     for r in export_['settings']:
         name = f"{r.get('id') or r['variable']} \"{r.get('prompt', '')}\""
         loc = (r['variable'], str(r['guid']).lower(), r['offset'], r['width'])
@@ -159,9 +162,12 @@ def prepare_import(cat, session, export_):
         if reason:
             errors.append(f'{name}: {reason}')
             continue
-        if loc in wanted and wanted[loc][1] != v:
+        # Before comparing with the current value: whichever comes first, two different
+        # values for one setting are refused.
+        if loc in seen and seen[loc] != v:
             errors.append(_('{setting}: present twice, with two values').format(setting=name))
             continue
+        seen[loc] = v
         if not session.readable(q):
             errors.append(_('{setting}: variable {variable} {reason}').format(
                 setting=name, variable=q['variable'], reason=session.reason(q)))

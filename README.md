@@ -88,7 +88,7 @@ decoding needed fits in a few hundred lines that can be read.
 D=/var/lib/bios-settings
 
 # 1. BIOS image and catalog of the menus (once per BIOS version, on the machine)
-./bios-settings read-chip $D/bios.bin                       # --reads N: N reads (2 by default)
+./bios-settings read-chip $D/bios.bin                       # --reads N: N reads (2 by default, at least 2)
 ./bios-settings catalog $D/bios.bin $D/catalog.json
 
 # 2. Search and read
@@ -124,7 +124,8 @@ input in which it finds no UEFI volume, which is therefore not a BIOS image.
 
 The `--efivars FOLDER` option, placed before the command, makes the tool work on a copy of
 the efivarfs folder, for tests. On a copy, the tool does not compare the identity of the
-machine (see the safeguards).
+machine (see the safeguards). A folder mounted as efivarfs, in a container for example, counts
+as the real variables, wherever it is.
 
 A question is designated by its exact prompt, or by its identifier `Variable:0xoffset` when
 several questions share the same name. A value is given by the label of the option (`4G`) or
@@ -192,7 +193,8 @@ A sheet too long for the panel is read in full with `i`. The colours adapt to th
 F10 shows the summary, before and after; in write mode, it asks for confirmation (`y`, or the
 word `risk` for the red list), backs up every readable variable of the catalog, then checks
 each variable to write: content unchanged since it was opened, NV and RT attributes. A single
-one at fault, and nothing is written. It then writes each variable once and reads it back. If
+one at fault, and nothing is written; if one changed, the values are read again, so that the
+next F10 starts from them. It then writes each variable once and reads it back. If
 a write fails anyway along the way, it says which variables are written, drops their changes
 from the pending ones, reads everything again and recalls where the backup is.
 
@@ -277,7 +279,7 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
    operating system) and of the machine (the catalog, or the backup, must come from this
    machine and this BIOS);
 3. **a lock**, so that a single writer works on the variables at a time;
-4. **a backup**, forced to disk: every readable variable of the catalog, or the variable
+4. **a backup**, forced to disk and read back: every readable variable of the catalog, or the variable
    concerned for `restore` and `apcb-checksum`;
 5. **the variable read again**: if it changed since it was read, nothing is written;
 6. **a single write**, with the original attributes, **then read back**: only the bytes of the
@@ -371,9 +373,10 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
   of AMD's reference board, and their effect on the DS2501 is not established: the list keeps
   them because NVMe drives and the network card can sit behind these PCIe ports. It does not
   cover the fields copied into the APCB, which the allow list of `apcb-checksum` guards.
-- **Display conditions are only evaluated by the interface and by `import`**, and only for the
-  common operations (comparisons, AND, OR, NOT). The commands `search`, `get` and `set` list
-  and accept settings the BIOS hides or grays out in the current state too.
+- **Display conditions are only evaluated by the interface, `set` and `import`**, and only for
+  the common operations (comparisons, AND, OR, NOT). `search` and `get` also list settings the
+  BIOS hides or grays out in the current state; `set` accepts a hidden one, named on purpose,
+  not a grayed one.
 - **Only LZMA compression is supported.** A BIOS compressed otherwise (Tiano, LZMA with an x86
   filter) will give an incomplete catalog.
 - **The prompts come from a matching** between string packages and form packages, which the
@@ -424,7 +427,8 @@ the default, unless they are accepted one by one (`--accept 0x4b,0x52`, in hexad
 `0x`): the BIOS would copy them into the APCB, which the security processor reads before it,
 and a wrong setting can prevent booting. It lists the fields that differ from the default,
 marks those never tried, and names them if given `--catalog`; without it, it says it only
-designates them by their offset.
+designates them by their offset. `--accept` refuses an offset that is not one of the copied
+fields.
 
 "Up to date" only says that the variable is consistent with its checksum: the tool does not
 read the APCB, and therefore does not know whether it holds these settings. The backup that

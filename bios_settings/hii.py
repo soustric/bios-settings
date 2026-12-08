@@ -128,7 +128,9 @@ def parse_strings(d, package):
                 for _ in range(n):
                     t[sid], p = _ucs2(d, p)
                     sid += 1
-            elif b == 0x20:                    # SIBT_DUPLICATE
+            elif b == 0x20:                    # SIBT_DUPLICATE: the text of an earlier string
+                if struct.unpack_from('<H', d, p)[0] in t:
+                    t[sid] = t[struct.unpack_from('<H', d, p)[0]]
                 p += 2
                 sid += 1
             elif b == 0x21:                    # SIBT_SKIP2
@@ -266,6 +268,25 @@ def form_packages(d):
             yield {'position': s, 'length': length}
 
 
+def well_formed(d, package):
+    """True if the package reads as a chain of operations that ends exactly at its end, with
+    every scope closed. Two bytes "02 0E" and a plausible length are enough for form_packages:
+    data that is not a form package almost never passes this."""
+    p, end, depth = package['position'] + 4, package['position'] + package['length'], 0
+    while p + 2 <= end:
+        n = d[p + 1] & 0x7F
+        if n < 2:
+            return False
+        if d[p + 1] & 0x80:
+            depth += 1
+        if d[p] == OP_END:
+            depth -= 1
+            if depth < 0:
+                return False
+        p += n
+    return p == end and depth == 0
+
+
 def parse_forms(d, package):
     """Parses a form package by following scopes (Scope bit / END).
 
@@ -296,15 +317,7 @@ def parse_forms(d, package):
             break
         top = stack[-1] if stack else None
         try:
-            # 1. Inside a scoped expression the tool cannot read
-            if top is not None and top['frame'] == 'expr-scope':
-                if op == OP_END:
-                    stack.pop()
-                elif scope:
-                    stack.append({'frame': 'expr-scope'})
-                p += n
-                continue
-            # 2. The expression of a condition, before its statements. AMI's compiler opens
+            # 1. The expression of a condition, before its statements. AMI's compiler opens
             #    a scope on the first operation of the expression (e.g. "12 86": EQ_ID_VAL
             #    with the Scope bit), closed by an END right after the expression: it is
             #    followed as a group.
@@ -328,7 +341,7 @@ def parse_forms(d, package):
                     p += n
                     continue
                 top['phase'] = 'body'
-            # 3. Statements
+            # 2. Statements
             if op == OP_END:
                 if stack:
                     frame = stack.pop()
@@ -551,6 +564,8 @@ def build_catalog(blocks):
             continue
         images = _pe_images(d)
         for pf in form_packages(d):
+            if not well_formed(d, pf):
+                continue
             variables, questions, formsets, cited = parse_forms(d, pf)
             if not questions and not formsets:
                 continue

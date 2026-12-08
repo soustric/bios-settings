@@ -93,7 +93,7 @@ décodage nécessaire tient en quelques centaines de lignes qu'on peut relire.
 D=/var/lib/bios-settings
 
 # 1. Image du BIOS et catalogue des menus (une fois par version du BIOS, sur la machine)
-./bios-settings read-chip $D/bios.bin                       # --reads N : N lectures (2 par défaut)
+./bios-settings read-chip $D/bios.bin                       # --reads N : N lectures (2 par défaut, au moins 2)
 ./bios-settings catalog $D/bios.bin $D/catalog.json
 
 # 2. Chercher et lire
@@ -129,7 +129,8 @@ fichier où il ne trouve aucun volume UEFI, qui n'est donc pas une image de BIOS
 
 L'option `--efivars DOSSIER`, placée avant la commande, fait travailler l'outil sur une copie
 du dossier efivarfs, pour les essais. Sur une copie, l'outil ne vérifie pas l'identité de la
-machine (voir les garde-fous).
+machine (voir les garde-fous). Un dossier monté en efivarfs, dans un conteneur par exemple,
+compte comme les vraies variables, où qu'il soit.
 
 Une question se désigne par son intitulé exact, ou par son identifiant `Variable:0xdécalage`
 quand plusieurs questions portent le même nom. Une valeur se donne par le libellé du choix
@@ -199,7 +200,8 @@ attente. F10 en affiche le récapitulatif, avant et après ; en mode écriture, 
 confirmation (`o` en français, `y` en anglais, ou le mot `risque` pour la liste rouge),
 sauvegarde toutes les variables lisibles du catalogue, puis vérifie chaque variable à écrire :
 contenu inchangé depuis l'ouverture, attributs NV et RT. Qu'une seule pose problème, et rien
-n'est écrit. Il écrit ensuite chaque variable une seule fois et la relit. Si une écriture
+n'est écrit ; si l'une a changé, les valeurs sont relues, pour que le F10 suivant parte
+d'elles. Il écrit ensuite chaque variable une seule fois et la relit. Si une écriture
 échoue malgré tout en cours de route, il indique les variables déjà écrites, retire leurs
 changements de l'attente, relit tout et rappelle où se trouve la sauvegarde.
 
@@ -289,7 +291,7 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
    depuis le système) et sur la machine (le catalogue, ou la sauvegarde, doit venir de cette
    machine et de ce BIOS) ;
 3. **un verrou**, pour qu'un seul écrivain à la fois travaille sur les variables ;
-4. **une sauvegarde**, forcée sur le disque : toutes les variables lisibles du catalogue, ou la
+4. **une sauvegarde**, forcée sur le disque et relue : toutes les variables lisibles du catalogue, ou la
    variable visée pour `restore` et `apcb-checksum` ;
 5. **la variable relue** : si elle a changé depuis sa lecture, rien n'est écrit ;
 6. **une seule écriture**, avec les attributs d'origine, **puis une relecture** : seuls les
@@ -389,10 +391,10 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
   liste les retient parce que des NVMe et la carte réseau peuvent se trouver derrière ces ports
   PCIe. Elle ne couvre pas les champs recopiés dans l'APCB, que protège la liste blanche
   d'`apcb-checksum`.
-- **Les conditions d'affichage ne sont évaluées que par l'interface et par `import`**, et
-  seulement pour les opérations courantes (comparaisons, ET, OU, NON). Les commandes
-  `search`, `get` et `set` listent et acceptent aussi des réglages que le BIOS cache ou grise
-  dans l'état actuel.
+- **Les conditions d'affichage ne sont évaluées que par l'interface, `set` et `import`**, et
+  seulement pour les opérations courantes (comparaisons, ET, OU, NON). `search` et `get`
+  listent aussi des réglages que le BIOS cache ou grise dans l'état actuel ; `set` accepte un
+  réglage caché, nommé exprès, pas un réglage grisé.
 - **Seule la compression LZMA est prise en charge.** Un BIOS compressé autrement (Tiano, LZMA
   avec filtre x86) donnera un catalogue incomplet.
 - **Les intitulés viennent d'une association** entre paquets de chaînes et paquets de
@@ -445,7 +447,8 @@ diffèrent du défaut, sauf s'ils sont acceptés un par un (`--accept 0x4b,0x52`
 hexadécimal avec `0x`) : le BIOS les recopierait dans l'APCB, que le processeur de sécurité
 lit avant lui, et un mauvais réglage peut empêcher le démarrage. Elle liste les champs qui
 diffèrent du défaut, signale ceux qui n'ont jamais été essayés, et les nomme si on lui donne
-`--catalog` ; sinon, elle précise qu'elle ne les désigne que par leur décalage.
+`--catalog` ; sinon, elle précise qu'elle ne les désigne que par leur décalage. `--accept`
+refuse un décalage qui n'est pas l'un des champs copiés.
 
 « À jour » signifie seulement que la variable est cohérente avec sa somme de contrôle :
 l'outil ne lit pas l'APCB, et ne sait donc pas s'il contient ces réglages. La sauvegarde que

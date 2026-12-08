@@ -7,7 +7,7 @@ import sys
 
 from . import __version__, cbs, ds2501, efivars, exports, hii, i18n, image, sources
 from .i18n import _
-from .session import PartialWrite, Session, value_error
+from .session import PartialWrite, Session, label
 
 BACKUPS = os.environ.get('BIOS_SETTINGS_BACKUPS', '/var/lib/bios-settings/backups')
 
@@ -44,26 +44,8 @@ def _flags(q):
     return ', '.join(hii.flag_names(q['flags'])) or _('none')
 
 
-def _label(q, value):
-    for o in q.get('options', []):
-        if o['value'] == value:
-            return o['label']
-    return None
-
-
-def _current_value(ev, q):
-    """Returns (value, None) or (None, reason)."""
-    try:
-        _attr, d = ev.read(q['variable'], q['guid'])
-    except efivars.VariableError as e:
-        return None, str(e)
-    if len(d) != q['variable_size']:
-        return None, _('size {n} bytes, the catalog expects {size}').format(n=len(d), size=q['variable_size'])
-    return int.from_bytes(d[q['offset']:q['offset'] + q['width']], 'little'), None
-
-
 def _describe(q, v):
-    lab = _label(q, v)
+    lab = label(q, v)
     return f'0x{v:x}' + (f' ({lab})' if lab else '')
 
 
@@ -83,16 +65,9 @@ def _find(cat, question):
 
 
 def _interpret(q, text):
-    for o in q.get('options', []):
-        if str(o['label']).strip().lower() == text.strip().lower():
-            return o['value']
-    try:
-        v = int(text, 0)
-    except ValueError:
-        sys.exit(_('"{text}" is neither an option of "{prompt}" nor a number.').format(text=text, prompt=q['prompt']))
-    reason = value_error(q, v)
+    v, reason = exports.interpret(q, text)
     if reason:
-        sys.exit(f'{reason} ("{q["prompt"]}").')
+        sys.exit(f'{reason} ("{q["prompt"] or q["id"]}").')
     return v
 
 
@@ -108,11 +83,11 @@ def _backed_up(folder):
 # --- Commands -----------------------------------------------------------------
 
 def cmd_read_chip(a):
-    if not image.window_announced():
-        sys.exit(_('/proc/iomem does not announce the ff000000-ffffffff window: nothing is read.'))
+    if a.reads < 2:
+        sys.exit(_('--reads: at least 2, so that the reads are compared.'))
     if os.path.exists(a.output):
         sys.exit(_('{path} already exists.').format(path=a.output))
-    img = image.read_window_checked(reads=a.reads)
+    img = sources.read_chip(reads=a.reads)
     with open(a.output, 'wb') as f:
         f.write(img)
     hints = image.bios_hints(img)
@@ -143,7 +118,7 @@ def cmd_catalog(a):
     print(_('{blocks} blocks (image and decompressed volumes), {formsets} form sets, {questions} questions '
             '-> {path}').format(blocks=cat['blocks'], formsets=len(cat['formsets']), questions=len(qs),
                                 path=a.output))
-    print(_('variables: {list}').format(list=', '.join(f'{n} ({t} B)' for n, t in variables)))
+    print(_('variables: {list}').format(list=', '.join(f"{n} ({_('{n} B').format(n=t)})" for n, t in variables)))
     if cat.get('version_missing'):
         print(_('WARNING: the image does not carry the version of the running BIOS ({version!r}): the catalog '
                 'will only serve to read, not to write.').format(version=cat['version_missing']))
@@ -151,16 +126,16 @@ def cmd_catalog(a):
 
 def cmd_search(a):
     cat = _load(a.catalog)
-    ev = efivars.Efivars(a.efivars)
+    s = Session(cat, efivars.Efivars(a.efivars))
     patterns = [m.lower() for m in a.patterns]
     for q in cat['questions']:
-        text = f"{q['prompt']} {q['help']} {q['id']}".lower()
+        text = f"{q.get('prompt') or ''} {q.get('help') or ''} {q['id']}".lower()
         if not all(m in text for m in patterns):
             continue
-        v, reason = _current_value(ev, q)
-        current = _describe(q, v) if v is not None else _('unreadable: {reason}').format(reason=reason)
+        v = s.current_value(q)
+        current = _describe(q, v) if v is not None else _('unreadable: {reason}').format(reason=s.reason(q))
         print(_('{id:<22} "{prompt}"  [{type}, {width} B]  current {current}').format(
-            id=q['id'], prompt=q['prompt'], type=q['type'], width=q['width'], current=current))
+            id=q['id'], prompt=q.get('prompt') or '', type=q['type'], width=q['width'], current=current))
         if a.details:
             if q.get('help'):
                 print(_('    help: {help}').format(help=q['help']))
@@ -175,10 +150,11 @@ def cmd_search(a):
 def cmd_get(a):
     cat = _load(a.catalog)
     q = _find(cat, a.question)
-    v, reason = _current_value(efivars.Efivars(a.efivars), q)
+    s = Session(cat, efivars.Efivars(a.efivars))
+    v = s.current_value(q)
     if v is None:
-        sys.exit(_('unreadable: {reason}').format(reason=reason))
-    print(f"{q['id']} \"{q['prompt']}\" = {_describe(q, v)}")
+        sys.exit(_('unreadable: {reason}').format(reason=s.reason(q)))
+    print(f"{q['id']} \"{q.get('prompt') or ''}\" = {_describe(q, v)}")
 
 
 def _catalog_variables(cat, ev):
@@ -231,7 +207,7 @@ def cmd_set(a):
     old = s.current_value(q)
     after = bytearray(before)
     after[o:o + n] = new.to_bytes(n, 'little')
-    print(f"{q['id']} \"{q['prompt']}\"")
+    print(f"{q['id']} \"{q.get('prompt') or ''}\"")
     print(_('  variable {variable}-{guid}, attributes 0x{attributes:x}, {n} bytes').format(
         variable=q['variable'], guid=q['guid'], attributes=attributes, n=len(before)))
     print(_('  current {value:<22} bytes {bytes}').format(value=_describe(q, old), bytes=_hex(before[o:o + n])))
@@ -332,6 +308,10 @@ def _offsets(text):
 
 def cmd_apcb_checksum(a):
     accepted = _offsets(a.accept)
+    unknown = sorted(accepted - {o for o, _w in cbs.FIELDS})
+    if unknown:
+        sys.exit(_('--accept: {offsets}: not a field copied into the APCB. Nothing is done.').format(
+            offsets=', '.join(f'0x{o:x}' for o in unknown)))
     ev = efivars.Efivars(a.efivars)
     if ev.real:
         version = efivars.machine_identity().get('bios_version')
@@ -343,8 +323,9 @@ def cmd_apcb_checksum(a):
     if reasons:
         sys.exit(_('{name} does not look like the expected structure ({reasons}). Nothing is done.').format(
             name=cbs.NAME, reasons=', '.join(reasons)))
-    if cbs.checksum(cbs.default_data()) != cbs.DEFAULTS_CHECKSUM:
-        sys.exit(_('The computation does not find the checksum of the default values: nothing is done.'))
+    if not cbs.self_test():
+        sys.exit(_('The computation does not find its known values (defaults and test pattern): nothing is '
+                   'done.'))
     cat = _load(a.catalog) if a.catalog else None
     stored, computed = cbs.stored_checksum(data), cbs.checksum(data)
     print(_('{name}: stored checksum 0x{stored:08x}, computed on the variable 0x{computed:08x}').format(
@@ -563,22 +544,28 @@ def main(argv=None):
     s = p.add_subparsers(dest='command', metavar='COMMAND')
     backups_help = _('folder of the backups (default: $BIOS_SETTINGS_BACKUPS, else {default})').format(
         default='/var/lib/bios-settings/backups')
+    catalog_help = _('a catalog (.json), made by the catalog command')
+    question_help = _('identifier (Variable:0xoffset) or exact prompt of the setting')
+    apply_help = _('write; without it, a dry run that writes nothing')
 
     c = s.add_parser('read-chip', help=_('copy the memory window of the chip (16 MiB below 4 GiB)'))
-    c.add_argument('output'); c.add_argument('--reads', type=int, default=2, help=_('number of reads compared'))
+    c.add_argument('output', help=_('the image to write (.bin)'))
+    c.add_argument('--reads', type=int, default=2, help=_('number of reads compared'))
     c.set_defaults(f=cmd_read_chip)
 
     c = s.add_parser('catalog', help=_('decode the menus of a BIOS image'))
-    c.add_argument('image'); c.add_argument('output')
+    c.add_argument('image', help=_('a BIOS image (.bin)'))
+    c.add_argument('output', help=_('the catalog to write (.json)'))
     c.set_defaults(f=cmd_catalog)
 
     c = s.add_parser('search', help=_('search settings and read their current value'))
-    c.add_argument('catalog'); c.add_argument('patterns', nargs='+')
+    c.add_argument('catalog', help=catalog_help)
+    c.add_argument('patterns', nargs='+', help=_('words searched in the prompt, the help and the identifier'))
     c.add_argument('-d', '--details', action='store_true', help=_('options, help, menu, flags'))
     c.set_defaults(f=cmd_search)
 
     c = s.add_parser('get', help=_('current value of a setting'))
-    c.add_argument('catalog'); c.add_argument('question')
+    c.add_argument('catalog', help=catalog_help); c.add_argument('question', help=question_help)
     c.set_defaults(f=cmd_get)
 
     c = s.add_parser('backup', help=_('back up the UEFI variables'))
@@ -587,19 +574,22 @@ def main(argv=None):
     c.set_defaults(f=cmd_backup)
 
     c = s.add_parser('set', help=_('change a setting (dry run without --apply)'))
-    c.add_argument('catalog'); c.add_argument('question'); c.add_argument('value')
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
+    c.add_argument('catalog', help=catalog_help); c.add_argument('question', help=question_help)
+    c.add_argument('value', help=_('the label of an option, or a number'))
+    c.add_argument('--apply', action='store_true', help=apply_help); c.add_argument('--backups', help=backups_help)
     c.add_argument('--accept-risk', action='store_true', help=_('also write a setting of the DS2501 red list'))
     c.set_defaults(f=cmd_set)
 
     c = s.add_parser('export', help=_('write the settings by name to a readable file (JSON)'))
-    c.add_argument('catalog'); c.add_argument('output', nargs='?', default='-', help=_('a file, or - (default)'))
+    c.add_argument('catalog', help=catalog_help)
+    c.add_argument('output', nargs='?', default='-', help=_('a file, or - (default)'))
     c.add_argument('--non-default', action='store_true', help=_('only the settings that differ from the default'))
     c.set_defaults(f=cmd_export)
 
     c = s.add_parser('import', help=_('apply an export again (dry run without --apply)'))
-    c.add_argument('catalog'); c.add_argument('file', help=_('an export, or - for the standard input'))
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
+    c.add_argument('catalog', help=catalog_help)
+    c.add_argument('file', help=_('an export, or - for the standard input'))
+    c.add_argument('--apply', action='store_true', help=apply_help); c.add_argument('--backups', help=backups_help)
     c.add_argument('--accept-risk', action='store_true', help=_('also write the settings of the DS2501 red list'))
     c.set_defaults(f=cmd_import)
 
@@ -611,8 +601,9 @@ def main(argv=None):
     c.set_defaults(f=cmd_browse)
 
     c = s.add_parser('restore', help=_('put a variable back from a backup (dry run without --apply)'))
-    c.add_argument('backup'); c.add_argument('variable')
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
+    c.add_argument('backup', help=_('a dated folder of backups'))
+    c.add_argument('variable', help=_('the name of the variable, or NAME-GUID'))
+    c.add_argument('--apply', action='store_true', help=apply_help); c.add_argument('--backups', help=backups_help)
     c.set_defaults(f=cmd_restore)
 
     c = s.add_parser('apcb-checksum', help=_('AMD CBS checksum of the DS2501: check it, or compute it again so '
@@ -620,7 +611,7 @@ def main(argv=None):
                                              '--apply)'))
     c.add_argument('--catalog', help=_('to name the settings'))
     c.add_argument('--update', action='store_true', help=_('replace the stored checksum with the computed one'))
-    c.add_argument('--apply', action='store_true'); c.add_argument('--backups', help=backups_help)
+    c.add_argument('--apply', action='store_true', help=apply_help); c.add_argument('--backups', help=backups_help)
     c.add_argument('--accept', default='', metavar='0x4b,0x52',
                    help=_('also copy these fields, beyond those tried on the machine (0xc1, 0xc4)'))
     c.set_defaults(f=cmd_apcb_checksum)

@@ -23,6 +23,12 @@ def value_error(q, v):
     return None
 
 
+def outside(q):
+    """Why a setting that does not fit in its variable is not read."""
+    return _('{width} byte(s) at offset {offset}, beyond the end of the variable ({size} bytes)').format(
+        width=q['width'], offset=q['offset'], size=q['variable_size'])
+
+
 def label(q, v):
     for o in q.get('options', []):
         if o['value'] == v:
@@ -47,6 +53,8 @@ class PartialWrite(efivars.VariableError):
     """A write failed along the way: `written` says which variables were written."""
 
     def __init__(self, error, written, backup):
+        if isinstance(error, KeyboardInterrupt):
+            error = _('interrupted (Ctrl-C)')
         super().__init__(str(error) or type(error).__name__)
         self.written = written          # [(name, guid)]
         self.backup = backup            # the backup taken before writing
@@ -74,6 +82,9 @@ class Session:
         self.attributes.clear()
         self.reasons.clear()
         self.invisible.clear()
+        sizes = {}
+        for q in self.questions:
+            sizes.setdefault((q['variable'], q['guid']), set()).add(q['variable_size'])
         for q in self.questions:
             k = (q['variable'], q['guid'])
             if k in self.data:
@@ -90,10 +101,10 @@ class Session:
                 self.reasons[k] = str(e)
                 continue
             self.attributes[k] = a
-            if len(d) != q['variable_size']:
+            if sizes[k] != {len(d)}:
                 self.data[k] = None
-                self.reasons[k] = _('{n} bytes, the catalog expects {size}').format(n=len(d),
-                                                                                   size=q['variable_size'])
+                self.reasons[k] = _('{n} bytes, the catalog expects {size}').format(
+                    n=len(d), size='/'.join(str(n) for n in sorted(sizes[k])))
             else:
                 self.data[k] = d
 
@@ -102,15 +113,19 @@ class Session:
         return (q['variable'], q['guid'], q['offset'], q['width'])
 
     def readable(self, q):
-        return self.data.get((q['variable'], q['guid'])) is not None
+        d = self.data.get((q['variable'], q['guid']))
+        return d is not None and q['offset'] + q['width'] <= len(d)
 
     def reason(self, q):
-        return self.reasons.get((q['variable'], q['guid']))
+        reason = self.reasons.get((q['variable'], q['guid']))
+        if reason is None and not self.readable(q):
+            return outside(q)
+        return reason
 
     def current_value(self, q):
-        d = self.data.get((q['variable'], q['guid']))
-        if d is None:
+        if not self.readable(q):
             return None
+        d = self.data[(q['variable'], q['guid'])]
         return int.from_bytes(d[q['offset']:q['offset'] + q['width']], 'little')
 
     def value(self, q):
@@ -268,7 +283,7 @@ class Session:
             raise efivars.VariableError(_('the backup failed: nothing is written'))
         # Every variable first: content (hence size) unchanged since it was read, NV and RT
         # attributes. A single one at fault, and nothing is written.
-        refusals = []
+        refusals, changed = [], False
         for name, guid in plan:
             try:
                 attributes, current = self.ev.read(name, guid)
@@ -277,9 +292,20 @@ class Session:
                 continue
             if current != self.data[(name, guid)]:
                 refusals.append(_('{name} changed since it was read').format(name=name))
+                changed = True
             elif not attributes & efivars.NV or not attributes & efivars.RT:
                 refusals.append(_('{name}: attributes 0x{attributes:x}, cannot be changed from the operating '
                                   'system').format(name=name, attributes=attributes))
+        if refusals and changed:
+            # Read again, so that the next F10 starts from what the variables hold now; the
+            # changes that the new values already hold are no longer pending.
+            self.reread()
+            for q in self.questions:
+                k = self.key(q)
+                if k in self.pending and self.pending[k] == self.current_value(q):
+                    del self.pending[k]
+            raise efivars.VariableError('; '.join(refusals) + _(': nothing is written. The values are read '
+                                                                  'again: check the changes, then write again.'))
         if refusals:
             raise efivars.VariableError('; '.join(refusals) + _(': nothing is written'))
         report, written, in_progress = [], [], None

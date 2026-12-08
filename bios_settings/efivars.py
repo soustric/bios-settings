@@ -13,7 +13,6 @@ import json
 import os
 import struct
 import subprocess
-import tempfile
 
 from .i18n import _
 
@@ -44,16 +43,25 @@ _LOCKS = {}                           # lock path -> [descriptor, holds], for th
 def lock_path(directory):
     """The lock file of a variable directory. For efivarfs, where no file can be created,
     in /run/lock; for a copy, inside the copy (list() does not see it)."""
-    if os.path.realpath(directory) != os.path.realpath(_EFIVARFS):
+    if not is_efivarfs(directory, _EFIVARFS):
         return os.path.join(directory, '.bios-settings.lock')
-    base = '/run/lock' if os.path.isdir('/run/lock') else tempfile.gettempdir()
+    # A fixed place, not $TMPDIR: two processes with two TMPDIR would take two locks.
+    base = next(b for b in ('/run/lock', '/run', '/tmp') if os.path.isdir(b))
     return os.path.join(base, 'bios-settings-efivars.lock')
+
+
+def is_efivarfs(directory, reference=None):
+    """True for the real UEFI variables: the efivarfs folder, or any folder mounted as
+    efivarfs (in a container, a chroot). Then the identity of the machine is checked and the
+    immutable attribute handled."""
+    reference = EFIVARS if reference is None else reference
+    return os.path.realpath(directory) == os.path.realpath(reference) or mount_type(directory) == 'efivarfs'
 
 
 class Efivars:
     def __init__(self, directory=EFIVARS):
         self.directory = directory
-        self.real = os.path.realpath(directory) == os.path.realpath(EFIVARS)
+        self.real = is_efivarfs(directory)
 
     @contextlib.contextmanager
     def lock(self):
@@ -200,9 +208,9 @@ def identity_mismatches(reference, current):
 _VOLATILE = {'tmpfs', 'ramfs', 'rootfs'}
 
 
-def volatile(path, mounts='/proc/mounts'):
-    """The filesystem type if `path` lives in memory (tmpfs, ramfs, rootfs) and will not
-    survive a reboot, else None. The deepest mount point that holds the path wins."""
+def mount_type(path, mounts='/proc/mounts'):
+    """The type of the filesystem that holds `path`, or None: the deepest mount point that
+    holds the path wins."""
     path = os.path.realpath(path)
     best, kind = '', None
     try:
@@ -216,6 +224,13 @@ def volatile(path, mounts='/proc/mounts'):
                     best, kind = point, fields[2]
     except OSError:
         return None
+    return kind
+
+
+def volatile(path, mounts='/proc/mounts'):
+    """The filesystem type if `path` lives in memory (tmpfs, ramfs, rootfs) and will not
+    survive a reboot, else None."""
+    kind = mount_type(path, mounts)
     return kind if kind in _VOLATILE else None
 
 
@@ -248,6 +263,12 @@ def backup(ev, destination, variables=None, exclude=('dump-type',)):
         with open(os.path.join(folder, file), 'wb') as f:
             f.write(struct.pack('<I', attributes) + data)
             _on_disk(f)
+        # Read back: a backup that is not the variable is no way back, and no write follows.
+        with open(os.path.join(folder, file), 'rb') as f:
+            if f.read() != struct.pack('<I', attributes) + data:
+                manifest['unreadable'].append({'name': name, 'guid': guid,
+                                               'error': _('the copy read back differs from the variable')})
+                continue
         manifest['variables'].append({'name': name, 'guid': guid, 'attributes': attributes,
                                       'size': len(data), 'file': file,
                                       'sha256': hashlib.sha256(data).hexdigest()})

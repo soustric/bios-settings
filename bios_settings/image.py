@@ -17,6 +17,7 @@ WINDOW_SIZE = 16 * 1024 * 1024
 # GUID_DEFINED section compressed with LZMA (EFI_LZMA_CUSTOM_DECOMPRESS_GUID).
 LZMA_GUID = uuid.UUID('EE4E5898-3914-4259-9D6E-DC7BD79403CF').bytes_le
 EFI_SECTION_GUID_DEFINED = 0x02
+MAX_VOLUME = 64 * 1024 * 1024          # beyond that, a decompressed volume is not one
 
 
 # Variable through which an AMI BIOS publishes the HII database it filled at boot:
@@ -31,8 +32,9 @@ class ReadError(Exception):
 
 def read_hii_database(ev, mem='/dev/mem', iomem='/proc/iomem'):
     """The HII packages the BIOS left in memory, with the texts it put there at boot.
-    Read only, and only within a range /proc/iomem says is reserved for the firmware:
-    never in a device's memory."""
+    Read only, and only within a range /proc/iomem marks as reserved (Reserved, ACPI). Such a
+    range may also cover device registers: the address comes from the BIOS's own variable,
+    and the size is bounded."""
     try:
         _a, d = ev.read(*HIIDB)
     except (efivars.VariableError, OSError) as e:
@@ -96,15 +98,6 @@ def read_window(mem='/dev/mem', start=WINDOW_START, size=WINDOW_SIZE):
     return b''.join(chunks)
 
 
-def read_window_checked(reads=2, **kw):
-    """Reads the window several times and refuses if the reads differ."""
-    contents = [read_window(**kw) for _i in range(reads)]
-    hashes = {hashlib.sha256(c).hexdigest() for c in contents}
-    if len(hashes) != 1:
-        raise ReadError(_('{reads} reads, {n} different contents').format(reads=reads, n=len(hashes)))
-    return contents[0]
-
-
 def bios_hints(img):
     """A few hints that this is a UEFI image (and not FF bytes or zeros)."""
     return {
@@ -145,9 +138,12 @@ def decompress(img):
     while to_explore:
         k = to_explore.pop(0)
         for pos, comp in lzma_sections(blocks[k]['data']):
+            decompressor = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
             try:
-                out = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(comp)
+                out = decompressor.decompress(comp, max_length=MAX_VOLUME)
             except lzma.LZMAError:
+                continue
+            if not decompressor.eof:           # cut short, or bigger than any volume
                 continue
             h = hashlib.sha256(out).digest()
             if h in seen:

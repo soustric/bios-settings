@@ -9,6 +9,7 @@ MESSAGES = {
     'unexpected structure identifier': 'identifiant de structure inattendu',
     'unexpected useful size': 'taille utile inattendue',
     '{n} bytes instead of {size}': '{n} octets au lieu de {size}',
+    '{n} bytes: too short': '{n} octets : trop court',
 
     # --- cli.py -----------------------------------------------------------------
     'Takes effect at the next boot.': 'Prend effet au prochain démarrage.',
@@ -28,8 +29,6 @@ MESSAGES = {
     'the red list only applies to {version}; under the BIOS {bios!r}, no dangerous setting is flagged.':
         'la liste rouge ne vaut que pour {version} ; sous le BIOS {bios!r}, aucun réglage dangereux '
         'n\'est signalé.',
-    '/proc/iomem does not announce the ff000000-ffffffff window: nothing is read.':
-        '/proc/iomem n\'annonce pas la fenêtre ff000000-ffffffff : rien n\'est lu.',
     'WARNING: no UEFI volume, this is probably not a BIOS.':
         'ATTENTION : aucun volume UEFI, ce n\'est probablement pas un BIOS.',
     'Nothing to change.': 'Rien à changer.',
@@ -52,8 +51,9 @@ MESSAGES = {
         'Simulation : rien n\'est écrit. Ajoutez --apply pour restaurer.',
     'Backing up the current state failed: nothing is written.':
         'La sauvegarde de l\'état actuel a échoué : rien n\'est écrit.',
-    'The computation does not find the checksum of the default values: nothing is done.':
-        'Le calcul ne retrouve pas la somme de contrôle des valeurs par défaut : rien n\'est fait.',
+    'The computation does not find its known values (defaults and test pattern): nothing is done.':
+        'Le calcul ne retrouve pas ses valeurs connues (valeurs par défaut et motif de test) : rien n\'est '
+        'fait.',
     'Up to date: the stored checksum matches the settings of the variable. This does not prove\n'
     'that the APCB holds them: at boot, the BIOS only copies the variable when this checksum\n'
     'differs from the one stored in the APCB, which the tool does not read.':
@@ -195,7 +195,6 @@ MESSAGES = {
     'WARNING: {problem}': 'ATTENTION : {problem}',
     '--write before the command only applies to the interface (browse, or no command)':
         '--write avant la commande ne vaut que pour l\'interface (browse, ou sans commande)',
-    'size {n} bytes, the catalog expects {size}': 'taille {n} octets, le catalogue en attend {size}',
     'No question "{question}". Look for it with: search CATALOG PATTERN':
         'Aucune question « {question} ». Cherchez-la avec : search CATALOGUE MOTIF',
     'WARNING: the backups are on a memory filesystem ({kind}): they will not survive a reboot. Set '
@@ -258,8 +257,6 @@ MESSAGES = {
         'Recopiés par le BIOS dans l\'APCB, sans effet jusqu\'à « apcb-checksum --update --apply » : {names}',
     'Written and read back: {name}, {n} byte(s) changed.': 'Écrit et relu : {name}, {n} octet(s) modifié(s).',
     'Without a terminal, no interface: give a command.': 'Sans terminal, pas d\'interface : donnez une commande.',
-    '"{text}" is neither an option of "{prompt}" nor a number.':
-        '« {text} » n\'est ni une option de « {prompt} » ni un nombre.',
     '{path}: {error}. Nothing is written.': '{path} : {error}. Rien n\'est écrit.',
     '    menu: {formset} > {form}': '    menu : {formset} > {form}',
     '    flags: {flags}': '    drapeaux : {flags}',
@@ -278,6 +275,22 @@ MESSAGES = {
     '  (default)': '  (défaut)',
     '    from {min} to {max}, step {step}': '    de {min} à {max}, pas {step}',
     '(offsets {offsets})': '(décalages {offsets})',
+    '--accept: {offsets}: not a field copied into the APCB. Nothing is done.':
+        '--accept : {offsets} : pas un champ copié dans l\'APCB. Rien n\'est fait.',
+    '--reads: at least 2, so that the reads are compared.':
+        '--reads : au moins 2, pour que les lectures soient comparées.',
+    'a BIOS image (.bin)': 'une image du BIOS (.bin)',
+    'a catalog (.json), made by the catalog command': 'un catalogue (.json), fait par la commande catalog',
+    'a dated folder of backups': 'un dossier daté de sauvegardes',
+    'identifier (Variable:0xoffset) or exact prompt of the setting':
+        'identifiant (Variable:0xdécalage) ou intitulé exact du réglage',
+    'the catalog to write (.json)': 'le catalogue à écrire (.json)',
+    'the image to write (.bin)': 'l\'image à écrire (.bin)',
+    'the label of an option, or a number': 'l\'intitulé d\'une option, ou un nombre',
+    'the name of the variable, or NAME-GUID': 'le nom de la variable, ou NOM-GUID',
+    'words searched in the prompt, the help and the identifier':
+        'mots cherchés dans l\'intitulé, l\'aide et l\'identifiant',
+    'write; without it, a dry run that writes nothing': 'écrire ; sans cette option, une simulation qui n\'écrit rien',
 
     # --- efivars.py ---------------------------------------------------------------
     'read back differs from what was written': 'relecture différente de ce qui a été écrit',
@@ -303,6 +316,7 @@ MESSAGES = {
     'another bios-settings is already writing these variables (lock {path}): nothing is written':
         'un autre bios-settings écrit déjà dans ces variables (verrou {path}) : rien n\'est écrit',
     'partial write: {n} bytes of {total}': 'écriture partielle : {n} octets sur {total}',
+    'the copy read back differs from the variable': 'la copie relue diffère de la variable',
 
     # --- exports.py -------------------------------------------------------------------
     'this is not a bios-settings export': 'ce n\'est pas un export de bios-settings',
@@ -320,13 +334,13 @@ MESSAGES = {
     '{setting}: present twice, with two values': '{setting} : présent deux fois, avec deux valeurs',
     '{setting}: variable {variable} {reason}': '{setting} : variable {variable} {reason}',
     '"{value}" is neither an option nor a number': '« {value} » n\'est ni une option ni un nombre',
+    'setting no. {n} ({id}): variable or GUID not a text': 'réglage n° {n} ({id}) : variable ou GUID qui n\'est pas un texte',
 
     # --- image.py -----------------------------------------------------------------------
     'HiiDB variable of {n} bytes, 8 expected': 'variable HiiDB de {n} octets, 8 attendus',
     'HII database of {n} bytes: implausible': 'base HII de {n} octets : invraisemblable',
     '0x{address:x} (+{size}) is not in a reserved range of {iomem}':
         '0x{address:x} (+{size}) n\'est pas dans une zone réservée de {iomem}',
-    '{reads} reads, {n} different contents': '{reads} lectures, {n} contenus différents',
     'HiiDB variable unreadable: {error}': 'variable HiiDB illisible : {error}',
     'reading {mem} refused: {error}': 'lecture de {mem} refusée : {error}',
     'read interrupted at 0x{at:x}': 'lecture interrompue à 0x{at:x}',
@@ -356,6 +370,11 @@ MESSAGES = {
     '{name}: attributes 0x{attributes:x}, cannot be changed from the operating system':
         '{name} : attributs 0x{attributes:x}, pas modifiable depuis le système',
     '{name}: bytes changed outside the settings: {offsets}': '{name} : octets modifiés hors des réglages : {offsets}',
+    ': nothing is written. The values are read again: check the changes, then write again.':
+        ' : rien n\'est écrit. Les valeurs sont relues : vérifiez les changements, puis écrivez de nouveau.',
+    'interrupted (Ctrl-C)': 'interrompu (Ctrl-C)',
+    '{width} byte(s) at offset {offset}, beyond the end of the variable ({size} bytes)':
+        '{width} octet(s) au décalage {offset}, au-delà de la fin de la variable ({size} octets)',
 
     # --- sources.py ---------------------------------------------------------------------
     'Decompressing the volumes': 'Décompression des volumes',
@@ -396,6 +415,10 @@ MESSAGES = {
         '{n} lectures de la puce, des contenus différents : rien n\'est décodé',
     'BIOS texts in memory not read ({error})': 'Textes du BIOS en mémoire non lus ({error})',
     '{n} MiB: too big for a chip image or a catalog': '{n} Mio : trop gros pour une image de puce ou un catalogue',
+    'missing or wrong fields: {fields}': 'champs absents ou erronés : {fields}',
+    'not an object': 'pas un objet',
+    'question no. {n} of the catalog: {problem}': 'question n° {n} du catalogue : {problem}',
+    '{width} byte(s) at offset {offset}': '{width} octet(s) au décalage {offset}',
 
     # --- tui.py -----------------------------------------------------------------------------
     '(at boot)': '(au démarrage)',

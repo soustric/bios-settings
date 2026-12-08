@@ -1359,6 +1359,194 @@ class TestExports(unittest.TestCase):
         self.assertIn(__version__, out.getvalue())
 
 
+class TestAuditSecondPass(unittest.TestCase):
+    """Points 10 to 21 of the audit of 0.3.1."""
+
+    setUp, tearDown = TestWriting.setUp, TestWriting.tearDown
+    run_cli, content = TestWriting.run_cli, TestWriting.content
+    change_catalog, real_variables = TestSafeguards.change_catalog, TestSafeguards.real_variables
+    session, export = TestSession.session, TestExports.export
+
+    def catalog_json(self):
+        with open(self.cat) as f:
+            return json.load(f)
+
+    def write_catalog(self, cat):
+        with open(self.cat, 'w') as f:
+            json.dump(cat, f)
+
+    # --- Decoding --------------------------------------------------------------------
+
+    def test_no_phantom_form_package(self):
+        """Two bytes "02 0E" and a plausible length, in data that does not chain as operations:
+        no form set comes out of it (on the DS2501 image, one did: "#24592")."""
+        junk = bytes([0x40, 0x00, 0x00, 0x02, 0x0e, 0x97]) + bytes(range(0x20, 0x5a))
+        qs, formsets = hii.build_catalog([{'data': junk + string_package(STRINGS)}])
+        self.assertEqual((qs, formsets), ([], []))
+        qs, formsets = hii.build_catalog([{'data': form_package() + string_package(STRINGS)}])
+        self.assertEqual((len(qs), len(formsets)), (2, 1))
+
+    def test_duplicate_string(self):
+        blocks = (b'\x14' + 'A'.encode('utf-16-le') + b'\x00\x00' + b'\x20' + struct.pack('<H', 1)
+                  + b'\x14' + 'C'.encode('utf-16-le') + b'\x00\x00' + b'\x00')
+        package = string_package([])[:-1]
+        package = (len(package) + len(blocks)).to_bytes(3, 'little') + package[3:] + blocks
+        sp = list(hii.string_packages(package))[0]
+        self.assertEqual(hii.parse_strings(package, sp), {1: 'A', 2: 'A', 3: 'C'})
+
+    def test_truncated_lzma_volume(self):
+        content = b'_FVH' + bytes(range(256)) * 64
+        section = lzma_section(content)
+        self.assertEqual(len(image.decompress(b'\xff' * 16 + section)), 2)
+        cut = section[:len(section) // 2]
+        cut = len(cut).to_bytes(3, 'little') + cut[3:]                   # a section that says its size
+        self.assertEqual(len(image.decompress(b'\xff' * 16 + cut)), 1)
+
+    # --- Catalogs and exports edited by hand -----------------------------------------
+
+    def test_damaged_catalog_refused_without_traceback(self):
+        for damage in (lambda q: q.pop('variable_size'), lambda q: q.update(offset='4'),
+                       lambda q: q.update(options=[{'value': '1'}])):
+            cat = self.catalog_json()
+            damage(cat['questions'][1])
+            self.write_catalog(cat)
+            with self.assertRaises(SystemExit) as e:
+                self.run_cli('get', self.cat, 'AmdSetup:0x1')
+            self.assertIn('question no. 2', str(e.exception.code))
+        cat = self.catalog_json()
+        cat['questions'][0] = 'not a question'
+        with self.assertRaises(sources.SourceError):
+            sources.check_catalog(cat)
+
+    def test_setting_beyond_the_variable(self):
+        cat = self.catalog_json()
+        cat['questions'][1].update(offset=14, id='AmdSetup:0xe')
+        self.write_catalog(cat)
+        with self.assertRaises(SystemExit) as e:
+            self.run_cli('get', self.cat, 'AmdSetup:0xe')
+        self.assertIn('beyond the end of the variable', str(e.exception.code))
+        before = self.content()
+        with self.assertRaises(SystemExit):
+            self.run_cli('set', self.cat, 'AmdSetup:0xe', '4G', '--apply', '--backups', self.backups)
+        self.assertEqual(self.content(), before)
+        self.assertFalse(os.path.exists(self.backups))               # refused before the backup
+
+    def test_every_size_of_a_variable_checked(self):
+        cat = self.catalog_json()
+        cat['questions'][1]['variable_size'] = 20                    # the first one says 16
+        s = session.Session(cat, efivars.Efivars(self.efi))
+        self.assertFalse(s.readable(cat['questions'][0]))
+        self.assertIn('16/20', s.reason(cat['questions'][0]))
+
+    def test_export_with_a_wrong_variable(self):
+        path, e = self.export()
+        e['settings'][0]['variable'] = ['x']
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(e, f)
+        with self.assertRaises(SystemExit) as err:
+            self.run_cli('import', self.cat, path)
+        self.assertIn('not a text', str(err.exception.code))
+
+    def test_import_duplicate_refused_in_any_order(self):
+        path, e = self.export()
+        uma = next(r for r in e['settings'] if r['prompt'] == 'UMA Frame buffer Size')
+        for values in (('2G', '4G'), ('4G', '2G')):              # 2G is the current value
+            e2 = dict(e, settings=[dict(uma, value=v) for v in values])
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(e2, f)
+            out = io.StringIO()
+            with self.subTest(values=values), redirect_stdout(out), self.assertRaises(SystemExit):
+                cli.main(['--efivars', self.efi, 'import', self.cat, path])
+            self.assertIn('present twice', out.getvalue())
+
+    # --- Writing -----------------------------------------------------------------------
+
+    def test_efivarfs_recognised_by_its_type(self):
+        self.assertFalse(efivars.Efivars(self.efi).real)
+        with mock.patch.object(efivars, 'mount_type', return_value='efivarfs'):
+            self.assertTrue(efivars.Efivars(self.efi).real)
+            self.assertTrue(efivars.lock_path(self.efi).startswith(('/run/', '/tmp/')))
+        with mock.patch.dict(os.environ, {'TMPDIR': self.tmp.name}):
+            self.assertNotIn(self.tmp.name, efivars.lock_path(efivars._EFIVARFS))
+
+    def test_backup_read_back(self):
+        """A backup copy that is not the variable: no backup, hence no write."""
+        real = efivars._on_disk
+
+        def damaged(f):
+            real(f)
+            if f.name.endswith('.var'):
+                f.seek(5)
+                f.write(b'\xee')
+                real(f)
+        before = self.content()
+        with mock.patch.object(efivars, '_on_disk', damaged), self.assertRaises(SystemExit):
+            self.run_cli('set', self.cat, 'AmdSetup:0x4', '4G', '--apply', '--backups', self.backups)
+        self.assertEqual(self.content(), before)
+        m = efivars.read_manifest(os.path.join(self.backups, os.listdir(self.backups)[0]))
+        self.assertEqual((m['variables'], [u['name'] for u in m['unreadable']]), ([], ['AmdSetup']))
+
+    def test_values_read_again_after_a_refused_write(self):
+        s, cat = self.session()
+        igpu, uma = cat['questions']
+        s.change(uma, 0x1000)
+        with other_writer(self.var, 1), self.assertRaises(efivars.VariableError) as e:
+            s.apply(self.backups)
+        self.assertIn('read again', str(e.exception))
+        self.assertEqual(s.current_value(igpu), 1 ^ 0xff)            # the other writer's byte
+        self.assertTrue(s.is_pending(uma))                            # still to write
+
+    def test_ctrl_c_named(self):
+        self.assertEqual(str(session.PartialWrite(KeyboardInterrupt(), [], 'folder')), 'interrupted (Ctrl-C)')
+
+    def test_read_chip(self):
+        output = os.path.join(self.tmp.name, 'chip.bin')
+        with self.assertRaises(SystemExit) as e:
+            self.run_cli('read-chip', output, '--reads', '1')
+        self.assertIn('at least 2', str(e.exception.code))
+        with mock.patch.object(sources, 'chip_unavailable', return_value=None), \
+                mock.patch.object(image, 'read_window', side_effect=[b'a' * 16, b'b' * 16]), \
+                self.assertRaises(SystemExit) as e:
+            self.run_cli('read-chip', output)
+        self.assertIn('different contents', str(e.exception.code))
+        self.assertFalse(os.path.exists(output))
+        with mock.patch.object(sources, 'chip_unavailable', return_value=None), \
+                mock.patch.object(image, 'read_window', return_value=b'_FVH' + b'\xff' * 60):
+            out = self.run_cli('read-chip', output)
+        self.assertIn('2 identical reads', out)
+        self.assertEqual(self.content_of(output), b'_FVH' + b'\xff' * 60)
+
+    content_of = staticmethod(TestSafeguards.content_of)
+
+
+class TestChecksumLock(unittest.TestCase):
+    """What the checksum of the defaults cannot catch: it is built from FIELDS itself."""
+
+    def test_pattern(self):
+        self.assertEqual(cbs.checksum(cbs.pattern_data()), cbs.PATTERN_CHECKSUM)
+        self.assertTrue(cbs.self_test())
+        # A field read one byte off, in FIELDS and in DEFAULTS alike
+        fields = [(0x024, 1)] + list(cbs.FIELDS[1:])
+        defaults = {**cbs.DEFAULTS, 0x024: cbs.DEFAULTS[0x023]}
+        with mock.patch.object(cbs, 'FIELDS', fields), mock.patch.object(cbs, 'DEFAULTS', defaults):
+            self.assertEqual(cbs.checksum(cbs.default_data()), cbs.DEFAULTS_CHECKSUM)  # unseen
+            self.assertFalse(cbs.self_test())                                          # seen
+
+    def test_fields(self):
+        self.assertEqual(len(cbs.FIELDS), 130)
+        covered = [i for o, w in cbs.FIELDS for i in range(o, o + w)]
+        self.assertEqual(len(covered), len(set(covered)))            # no overlap
+        self.assertLessEqual(max(covered), cbs.USEFUL_SIZE - 1)
+        self.assertFalse(set(range(8, 12)) & set(covered))           # not the checksum itself
+        self.assertEqual(cbs._mix(cbs.HEADER), cbs.FINAL_WORD)
+
+    def test_game_optimized(self):
+        """Mode 3 and 4G: the checksum the BIOS kept, copied into the APCB, on 2026-11-30."""
+        d = bytearray(cbs.default_data())
+        d[0xc1], d[0xc4:0xc8] = 3, (0x1000).to_bytes(4, 'little')
+        self.assertEqual(cbs.checksum(bytes(d)), 0x375565f8)
+
+
 def _messages():
     """Every literal passed to _() in the package: {message: [where]}."""
     package = os.path.join(os.path.dirname(HERE), 'bios_settings')
@@ -1379,7 +1567,9 @@ def _messages():
 
 
 def _fields(text):
-    return sorted({f[1] for f in string.Formatter().parse(text) if f[1] is not None})
+    """The placeholders with their conversion and format: {n:.1f} translated by {n} would
+    show another number."""
+    return sorted({(f[1], f[3], f[2]) for f in string.Formatter().parse(text) if f[1] is not None})
 
 
 class TestFrench(unittest.TestCase):

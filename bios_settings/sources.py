@@ -94,7 +94,42 @@ def check_catalog(cat):
                             '"bios-settings catalog IMAGE OUTPUT", or read the chip from the interface'))
     if 'formsets' not in cat:
         raise SourceError(_('this catalog lacks the menu tree: build it again with the catalog command'))
+    for k, q in enumerate(cat['questions']):
+        problem = _question_problem(q)
+        if problem:
+            raise SourceError(_('question no. {n} of the catalog: {problem}').format(n=k + 1, problem=problem))
     return cat
+
+
+# The fields every question of a catalog must have, and their type.
+_QUESTION_FIELDS = {'id': str, 'variable': str, 'guid': str, 'type': str, 'variable_size': int,
+                    'offset': int, 'width': int}
+
+
+def _integer(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _question_problem(q):
+    """Why a question of a catalog cannot be used, or None. A catalog may have been edited by
+    hand: better a refusal than a traceback, or a write computed from a wrong field."""
+    if not isinstance(q, dict):
+        return _('not an object')
+    wrong = [c for c, kind in _QUESTION_FIELDS.items()
+             if not (_integer(q.get(c)) if kind is int else isinstance(q.get(c), kind))]
+    if q.get('type') == 'NUMERIC':
+        wrong += [c for c in ('min', 'max', 'step') if not _integer(q.get(c))]
+    if not isinstance(q.get('options', []), list) or not all(
+            isinstance(o, dict) and _integer(o.get('value')) for o in q.get('options', [])):
+        wrong.append('options')
+    if wrong:
+        return _('missing or wrong fields: {fields}').format(fields=', '.join(wrong))
+    for c in ('prompt', 'help'):                 # shown everywhere: a text, possibly empty
+        if not isinstance(q.get(c), str):
+            q[c] = ''
+    if not 1 <= q['width'] <= 8 or q['offset'] < 0:
+        return _('{width} byte(s) at offset {offset}').format(width=q['width'], offset=q['offset'])
+    return None
 
 
 def load_catalog(path):

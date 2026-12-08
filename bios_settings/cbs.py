@@ -26,7 +26,7 @@ DEFAULTS_CHECKSUM = 0x0ba08eea
 RECOVERY = 0x56434552          # "RECV": a reserved value, the BIOS replaces it
 
 SEED = 0xacb55eed
-FINAL_WORD = 0x52b7af57        # 131st word, already mixed by the compiler
+FINAL_WORD = 0x52b7af57        # 131st word: HEADER, already mixed (_mix) by the compiler
 WORD_COUNT = 131
 
 # (offset, width) in the order of the computation, read in FUN_00004748.
@@ -71,7 +71,7 @@ def _mix(k):
 def checksum(data):
     """Checksum of the fields copied into the APCB; data without the 4 attribute bytes."""
     if len(data) < USEFUL_SIZE:
-        raise ValueError(f'{len(data)} bytes: too short')
+        raise ValueError(_('{n} bytes: too short').format(n=len(data)))
     h = SEED
     for offset, width in FIELDS:
         h ^= _mix(int.from_bytes(data[offset:offset + width], 'little'))
@@ -156,6 +156,23 @@ def default_data():
     for offset, width in FIELDS:
         d[offset:offset + width] = DEFAULTS[offset].to_bytes(width, 'little')
     return bytes(d)
+
+
+def pattern_data():
+    """Bytes that owe nothing to FIELDS nor to DEFAULTS: every field holds a different value."""
+    return bytes((7 * i + 3) & 0xFF for i in range(SIZE))
+
+
+# Computed by this module on 2026-12-08. default_data() is built from FIELDS, so the checksum of
+# the defaults stays right whatever the offsets of FIELDS: this second value catches a change
+# of an offset, a width or the order. It locks the computation; it does not prove it against
+# the BIOS (see doc/ds2501.md for what does).
+PATTERN_CHECKSUM = 0xca85c364
+
+
+def self_test():
+    """True if the computation gives the two known values."""
+    return checksum(default_data()) == DEFAULTS_CHECKSUM and checksum(pattern_data()) == PATTERN_CHECKSUM
 
 
 def differences_from_defaults(data):
