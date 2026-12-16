@@ -420,6 +420,23 @@ MESSAGES = {
     'missing or wrong fields: {fields}': 'champs absents ou erronés : {fields}',
     'not an object': 'pas un objet',
     'question no. {n} of the catalog: {problem}': 'question n° {n} du catalogue : {problem}',
+    'form set no. {n} of the catalog: {problem}': 'jeu de formulaires n° {n} du catalogue : {problem}',
+    'the menu tree of the catalog is not a list': 'l\'arborescence des menus du catalogue n\'est pas une liste',
+    'catalog in format {format!r} version {version!r}, the tool reads {expected!r} version {expected_version}':
+        'catalogue au format {format!r} version {version!r}, l\'outil lit {expected!r} version {expected_version}',
+    'variable name {name!r} not allowed': 'nom de variable {name!r} refusé',
+    'GUID {guid!r} not allowed': 'GUID {guid!r} refusé',
+    'manifest of {folder}: {problem}': 'manifeste de {folder} : {problem}',
+    'manifest of {folder}: file {file!r} outside the backup':
+        'manifeste de {folder} : fichier {file!r} hors de la sauvegarde',
+    '{file} is not a plain file': '{file} n\'est pas un fichier ordinaire',
+    'more than {blocks} decompressed volumes or {mib} MiB: not a BIOS image':
+        'plus de {blocks} volumes décompressés ou de {mib} Mio : ce n\'est pas une image de BIOS',
+    'the backup does not hold the variables as read: nothing is written':
+        'la sauvegarde ne contient pas les variables telles que lues : rien n\'est écrit',
+    '{name}, read by the display conditions, changed since it was read':
+        '{name}, que lisent les conditions d\'affichage, a changé depuis la lecture',
+    'Changes no longer allowed, dropped: {settings}.': 'Changements qui ne sont plus permis, abandonnés : {settings}.',
     '{width} byte(s) at offset {offset}': '{width} octet(s) au décalage {offset}',
 
     # --- tui.py -----------------------------------------------------------------------------

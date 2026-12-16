@@ -3,6 +3,7 @@
     python3 -m unittest discover -s tests
 """
 import ast
+import hashlib
 import io
 import json
 import lzma
@@ -19,7 +20,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from bios_settings import cbs, cli, ds2501, efivars, fr, hii, i18n, image, session, sources  # noqa: E402
+from bios_settings import cbs, cli, ds2501, efivars, exports, fr, hii, i18n, image, session, sources  # noqa: E402
 
 GUID_VAR = uuid.UUID('3a997502-647a-4c82-998e-52ef9486a247')
 i18n.choose('en')
@@ -92,6 +93,15 @@ def lzma_section(content):
     return size.to_bytes(3, 'little') + bytes([image.EFI_SECTION_GUID_DEFINED]) + header + comp
 
 
+def flip(path, offset):
+    """Another writer flips a byte of the variable."""
+    with open(path, 'r+b') as f:
+        f.seek(4 + offset)
+        byte = f.read(1)[0]
+        f.seek(4 + offset)
+        f.write(bytes([byte ^ 0xff]))
+
+
 @contextmanager
 def other_writer(path, offset):
     """Another writer flips a byte of the variable right after the backup."""
@@ -99,11 +109,7 @@ def other_writer(path, offset):
 
     def backup(*args, **kw):
         res = real(*args, **kw)
-        with open(path, 'r+b') as f:
-            f.seek(4 + offset)
-            byte = f.read(1)[0]
-            f.seek(4 + offset)
-            f.write(bytes([byte ^ 0xff]))
+        flip(path, offset)
         return res
     with mock.patch.object(efivars, 'backup', backup):
         yield
@@ -250,7 +256,8 @@ class TestWriting(unittest.TestCase):
         self.cat = os.path.join(t, 'catalog.json')
         with open(self.cat, 'w') as f:
             qs, formsets = hii.build_catalog([{'data': form_package() + string_package(STRINGS)}])
-            json.dump({'questions': qs, 'formsets': formsets}, f)
+            json.dump({'format': sources.CATALOG_FORMAT, 'version': sources.CATALOG_VERSION,
+                       'questions': qs, 'formsets': formsets}, f)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -1491,11 +1498,13 @@ class TestAuditSecondPass(unittest.TestCase):
         s, cat = self.session()
         igpu, uma = cat['questions']
         s.change(uma, 0x1000)
-        with other_writer(self.var, 1), self.assertRaises(efivars.VariableError) as e:
+        flip(self.var, 1)                                             # another writer, before F10
+        with self.assertRaises(efivars.VariableError) as e:
             s.apply(self.backups)
         self.assertIn('read again', str(e.exception))
         self.assertEqual(s.current_value(igpu), 1 ^ 0xff)            # the other writer's byte
         self.assertTrue(s.is_pending(uma))                            # still to write
+        self.assertFalse(os.path.exists(self.backups))                # the refusal left nothing behind
 
     def test_ctrl_c_named(self):
         self.assertEqual(str(session.PartialWrite(KeyboardInterrupt(), [], 'folder')), 'interrupted (Ctrl-C)')
@@ -1669,6 +1678,192 @@ def _fields(text):
     """The placeholders with their conversion and format: {n:.1f} translated by {n} would
     show another number."""
     return sorted({(f[1], f[3], f[2]) for f in string.Formatter().parse(text) if f[1] is not None})
+
+
+class TestAuditOf034(unittest.TestCase):
+    """The audit of 0.3.4."""
+
+    setUp, tearDown = TestWriting.setUp, TestWriting.tearDown
+    run_cli, content = TestWriting.run_cli, TestWriting.content
+    catalog_json, write_catalog = TestAuditSecondPass.catalog_json, TestAuditSecondPass.write_catalog
+
+    # --- 1. A manifest or a catalog that leads out of its folder -----------------------
+
+    def backup_folder(self):
+        folder, _m = efivars.backup(efivars.Efivars(self.efi), self.backups, [('AmdSetup', str(GUID_VAR))])
+        return folder
+
+    def edit_manifest(self, folder, **fields):
+        path = os.path.join(folder, 'manifest.json')
+        with open(path) as f:
+            m = json.load(f)
+        m['variables'][0].update(fields)
+        with open(path, 'w') as f:
+            json.dump(m, f)
+
+    def test_manifest_file_outside_the_backup(self):
+        outside = os.path.join(self.tmp.name, 'outside.var')
+        with open(outside, 'wb') as f:
+            f.write(b'\7\0\0\0secret')
+        digest = hashlib.sha256(b'secret').hexdigest()          # a manifest can give the right hash
+        for file in (outside, '../outside.var', '..', ''):
+            folder = self.backup_folder()
+            self.edit_manifest(folder, file=file, sha256=digest)
+            with self.assertRaises(efivars.VariableError) as e:
+                efivars.read_backup(folder, 'AmdSetup')
+            self.assertIn('outside the backup', str(e.exception))
+        folder = self.backup_folder()
+        os.symlink(outside, os.path.join(folder, 'link.var'))
+        self.edit_manifest(folder, file='link.var', sha256=digest)
+        with self.assertRaises(efivars.VariableError) as e:
+            efivars.read_backup(folder, 'AmdSetup')
+        self.assertIn('not a plain file', str(e.exception))
+
+    def test_manifest_name_and_guid_checked(self):
+        for fields, word in (({'name': '../AmdSetup'}, 'variable name'), ({'guid': '../x'}, 'GUID')):
+            folder = self.backup_folder()
+            self.edit_manifest(folder, **fields)
+            with self.assertRaises(efivars.VariableError) as e:
+                efivars.read_backup(folder, fields.get('name', 'AmdSetup'))
+            self.assertIn(word, str(e.exception))
+
+    def test_variable_path_stays_in_the_folder(self):
+        ev = efivars.Efivars(self.efi)
+        for name, guid in (('../../tmp/evil', str(GUID_VAR)), ('AmdSetup', '../../x'), ('', str(GUID_VAR)),
+                           ('AmdSetup', 'not-a-guid')):
+            with self.assertRaises(efivars.VariableError) as e:
+                ev.read(name, guid)
+            self.assertNotIsInstance(e.exception, efivars.VariableMissing)
+            self.assertIn('not allowed', str(e.exception))
+
+    # --- 2. A catalog checked beyond the fields of its questions -------------------------
+
+    def test_catalog_checked_deeper(self):
+        def question(**fields):
+            return lambda c: c['questions'][1].update(fields)
+        damages = {
+            'format': lambda c: c.update(format='other'),
+            'version': lambda c: c.update(version=2),
+            'formsets': lambda c: c.update(formsets='oops'),
+            'question index': lambda c: c['formsets'][0]['forms']['2']['elements'][0].update(question=99),
+            'qids': lambda c: c['formsets'][0].update(qids={'32': 'x'}),
+            'first': lambda c: c['formsets'][0].update(first=77),
+            'title': lambda c: c['formsets'][0].update(title=5),
+            'condition': question(conditions=[['x']]),
+            'condition kind': question(conditions=[['hide', [['const', 1]]]]),
+            'option label': question(options=[{'value': 1, 'label': 5}]),
+            'defaults': question(defaults=['x']),
+            'variable': question(variable='../../tmp/evil'),
+            'guid': question(guid='nope'),
+        }
+        pristine = json.dumps(self.catalog_json())
+        for what, damage in damages.items():
+            with self.subTest(what):
+                cat = json.loads(pristine)
+                damage(cat)
+                with self.assertRaises(sources.SourceError):
+                    sources.check_catalog(cat)
+                self.write_catalog(cat)
+                with self.assertRaises(sources.SourceError):
+                    sources.open_file(self.cat)                     # what browse opens
+                with self.assertRaises(SystemExit) as e:
+                    self.run_cli('get', self.cat, 'AmdSetup:0x4')
+                self.assertIsInstance(e.exception.code, str)       # a message, not a traceback
+
+    def test_term_edited_by_hand(self):
+        self.assertIsNone(hii.evaluate([['const', 'x'], ['to_uint']], lambda q: None))
+
+    # --- 3. Checked before the backup, and under the lock ----------------------------------
+
+    def cross_variable_catalog(self):
+        """iGPU moved to a variable Other, and "UMA Frame buffer Size" grayed out (not only
+        suppressed) unless iGPU is 1: its condition reads another variable than its own."""
+        cat = self.catalog_json()
+        cat['questions'][0].update(variable='Other', id='Other:0x1')
+        cat['questions'][1]['conditions'] = [['grayout', c[1]] for c in cat['questions'][1]['conditions']]
+        self.write_catalog(cat)
+        self.other = os.path.join(self.efi, f'Other-{GUID_VAR}')
+        with open(self.other, 'wb') as f:
+            f.write(struct.pack('<I', 7) + bytes([0, 1]) + bytes(14))
+        return session.Session(sources.load_catalog(self.cat), efivars.Efivars(self.efi)), cat
+
+    def test_condition_variable_changed_before_f10(self):
+        s, _cat = self.cross_variable_catalog()
+        uma = s.questions[1]
+        self.assertIsNone(s.change(uma, 0x1000))
+        before = self.content()
+        flip(self.other, 1)                                  # iGPU 1 -> 0xfe: UMA grayed out
+        with self.assertRaises(efivars.VariableError) as e:
+            s.apply(self.backups)
+        self.assertIn('read by the display conditions', str(e.exception))
+        self.assertIn('dropped', str(e.exception))
+        self.assertEqual(self.content(), before)
+        self.assertFalse(os.path.exists(self.backups))      # nothing left behind
+        self.assertEqual(s.changes(), [])                    # the next F10 has nothing to write
+
+    def test_condition_variable_unchanged(self):
+        s, _cat = self.cross_variable_catalog()
+        s.change(s.questions[1], 0x1000)
+        _folder, report = s.apply(self.backups)
+        self.assertEqual(report, [('AmdSetup', str(GUID_VAR), 1)])
+
+    def test_restore_checks_the_backup_content(self):
+        folder = self.backup_folder()
+        flip(self.var, 2)                                    # something to restore
+        before = self.content()
+        stale = {'variables': [{'name': 'AmdSetup', 'guid': str(GUID_VAR), 'sha256': '0' * 64}]}
+        with mock.patch.object(efivars, 'backup', return_value=(self.backups, stale)), \
+                self.assertRaises(SystemExit) as e:
+            self.run_cli('restore', folder, 'AmdSetup', '--apply', '--backups', self.backups)
+        self.assertIn('failed', str(e.exception.code))
+        self.assertEqual(self.content(), before)
+
+    # --- 4. Decompression capped -------------------------------------------------------------
+
+    def test_decompression_capped(self):
+        img = b'_FVH' + b'\xff' * 100 + lzma_section(b'XX' + lzma_section(b'deep' * 50)) + b'\xff' * 100
+        self.assertEqual(len(image.decompress(img)), 3)
+        for cap in ({'MAX_BLOCKS': 2}, {'MAX_TOTAL': 150}):
+            with mock.patch.multiple(image, **cap):
+                with self.assertRaises(image.ReadError):
+                    image.decompress(img)
+                with self.assertRaises(sources.SourceError):
+                    sources.catalog_from_image(img, 'bios.bin')
+
+    def test_catalog_command_size_capped(self):
+        img, output = os.path.join(self.tmp.name, 'bios.bin'), os.path.join(self.tmp.name, 'new.json')
+        with open(img, 'wb') as f:
+            f.write(b'_FVH' + b'\xff' * 100)
+        with mock.patch.object(sources, 'MAX_SIZE', 50), self.assertRaises(SystemExit) as e:
+            self.run_cli('catalog', img, output)
+        self.assertIn('too big', str(e.exception.code))
+        self.assertFalse(os.path.exists(output))
+
+    # --- 5 and 6. Exports -------------------------------------------------------------------
+
+    def test_export_boolean_is_not_an_integer(self):
+        setting = {'variable': 'AmdSetup', 'guid': str(GUID_VAR), 'offset': 1, 'width': 1, 'value': 1}
+        for field in ('offset', 'width'):
+            e = {'format': exports.FORMAT, 'version': exports.VERSION, 'machine': {},
+                 'settings': [dict(setting, **{field: True})]}
+            with self.assertRaises(exports.ExportError):
+                exports.read_export(json.dumps(e))
+
+    def test_export_namesakes_kept_apart(self):
+        cat = self.catalog_json()
+        g2, g3 = '11111111-2222-3333-4444-555555555555', '66666666-2222-3333-4444-555555555555'
+        for g in (g2, g3):
+            cat['questions'].append(dict(cat['questions'][0], guid=g, id=f'AmdSetup-{g[:8]}:0x1'))
+        with open(os.path.join(self.efi, f'AmdSetup-{g2}'), 'wb') as f:
+            f.write(struct.pack('<I', 7) + bytes(8))                   # 8 bytes, 16 expected
+        with open(os.path.join(self.efi, f'AmdSetup-{g3}'), 'wb') as f:
+            f.write(struct.pack('<I', 7) + bytes(20))                  # 20 bytes
+        s = session.Session(cat, efivars.Efivars(self.efi))
+        _text, _n, unreadable, invisible = exports.export(cat, s, {})
+        self.assertEqual(sorted(unreadable), [('AmdSetup', g2), ('AmdSetup', g3)])
+        self.assertIn('8 bytes', unreadable[('AmdSetup', g2)])
+        self.assertIn('20 bytes', unreadable[('AmdSetup', g3)])
+        self.assertEqual(invisible, set())
 
 
 class TestFrench(unittest.TestCase):

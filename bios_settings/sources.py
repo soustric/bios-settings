@@ -69,7 +69,10 @@ def catalog_from_image(img, origin, progress=_nothing):
     if not image.bios_hints(img)['uefi_volumes']:
         raise SourceError(_('no UEFI volume: this is not a BIOS image'))
     progress(_('Decompressing the volumes'))
-    blocks = image.decompress(img)
+    try:
+        blocks = image.decompress(img)
+    except image.ReadError as e:
+        raise SourceError(str(e))
     progress(_('Decoding the menus'))
     questions, formsets = hii.build_catalog(blocks)
     identity = efivars.machine_identity()
@@ -86,7 +89,7 @@ def catalog_from_image(img, origin, progress=_nothing):
 # --- A catalog -------------------------------------------------------------------
 
 def check_catalog(cat):
-    """Refuses (SourceError) what is not a catalog of this tool."""
+    """Refuses (SourceError) what is not a catalog of this tool, or what it cannot use."""
     if not isinstance(cat, dict) or not isinstance(cat.get('questions'), list):
         raise SourceError(_('this JSON is not a bios-settings catalog'))
     if 'jeux' in cat or any(isinstance(q, dict) and 'invite' in q for q in cat['questions'][:1]):
@@ -94,20 +97,42 @@ def check_catalog(cat):
                             '"bios-settings catalog IMAGE OUTPUT", or read the chip from the interface'))
     if 'formsets' not in cat:
         raise SourceError(_('this catalog lacks the menu tree: build it again with the catalog command'))
+    if cat.get('format') != CATALOG_FORMAT or cat.get('version') != CATALOG_VERSION:
+        raise SourceError(_('catalog in format {format!r} version {version!r}, the tool reads {expected!r} '
+                            'version {expected_version}').format(
+                                format=cat.get('format'), version=cat.get('version'), expected=CATALOG_FORMAT,
+                                expected_version=CATALOG_VERSION))
     for k, q in enumerate(cat['questions']):
         problem = _question_problem(q)
         if problem:
             raise SourceError(_('question no. {n} of the catalog: {problem}').format(n=k + 1, problem=problem))
+    if not isinstance(cat['formsets'], list):
+        raise SourceError(_('the menu tree of the catalog is not a list'))
+    for k, f in enumerate(cat['formsets']):
+        problem = _formset_problem(f, len(cat['questions']))
+        if problem:
+            raise SourceError(_('form set no. {n} of the catalog: {problem}').format(n=k + 1, problem=problem))
     return cat
 
 
 # The fields every question of a catalog must have, and their type.
 _QUESTION_FIELDS = {'id': str, 'variable': str, 'guid': str, 'type': str, 'variable_size': int,
                     'offset': int, 'width': int}
+_CONDITION_KINDS = ('suppress', 'grayout', 'disable')
 
 
 def _integer(v):
     return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _conditions_ok(conditions):
+    """A list of [kind, expression], the expression a list of terms, each a list that starts
+    with the name of its operator. What a term holds beyond that, hii.evaluate checks: a term
+    it cannot read gives an unknown condition, which blocks nothing."""
+    return isinstance(conditions, list) and all(
+        isinstance(c, list) and len(c) == 2 and c[0] in _CONDITION_KINDS and isinstance(c[1], list)
+        and all(isinstance(t, list) and t and isinstance(t[0], str) for t in c[1])
+        for c in conditions)
 
 
 def _question_problem(q):
@@ -120,15 +145,68 @@ def _question_problem(q):
     if q.get('type') == 'NUMERIC':
         wrong += [c for c in ('min', 'max', 'step') if not _integer(q.get(c))]
     if not isinstance(q.get('options', []), list) or not all(
-            isinstance(o, dict) and _integer(o.get('value')) for o in q.get('options', [])):
+            isinstance(o, dict) and _integer(o.get('value')) and isinstance(o.get('label'), str)
+            and isinstance(o.get('default', False), bool) and _conditions_ok(o.get('conditions', []))
+            for o in q.get('options', [])):
         wrong.append('options')
+    if not isinstance(q.get('defaults', []), list) or not all(
+            isinstance(d, dict) for d in q.get('defaults', [])):
+        wrong.append('defaults')
+    if not _conditions_ok(q.get('conditions', [])):
+        wrong.append('conditions')
+    if not isinstance(q.get('formset_guid'), (str, type(None))):
+        wrong.append('formset_guid')
+    if not _integer(q.get('flags', 0)):
+        wrong.append('flags')
     if wrong:
         return _('missing or wrong fields: {fields}').format(fields=', '.join(wrong))
+    problem = efivars.name_problem(q['variable'], q['guid'])
+    if problem:
+        return problem
     for c in ('prompt', 'help'):                 # shown everywhere: a text, possibly empty
         if not isinstance(q.get(c), str):
             q[c] = ''
+    for o in q.get('options', []):
+        o.setdefault('default', False)
     if not 1 <= q['width'] <= 8 or q['offset'] < 0:
         return _('{width} byte(s) at offset {offset}').format(width=q['width'], offset=q['offset'])
+    return None
+
+
+def _formset_problem(f, n):
+    """Why a form set of a catalog cannot be used, or None; n: the number of questions, which
+    its elements and its qids designate by index."""
+    def index(i):
+        return _integer(i) and 0 <= i < n
+
+    def texts(d, *keys):                     # shown by the interface: a text, or nothing
+        return all(isinstance(d.get(k), (str, type(None))) for k in keys)
+
+    if not isinstance(f, dict):
+        return _('not an object')
+    wrong = []
+    if not isinstance(f.get('guid'), str):
+        wrong.append('guid')
+    if not texts(f, 'title', 'help'):
+        wrong.append('title')
+    if not isinstance(f.get('qids', {}), dict) or not all(index(i) for i in f.get('qids', {}).values()):
+        wrong.append('qids')
+    forms = f.get('forms')
+    if not isinstance(forms, dict) or not all(
+            isinstance(form, dict) and isinstance(form.get('elements'), list) and texts(form, 'title')
+            for form in forms.values()):
+        wrong.append('forms')
+    else:
+        elements = [el for form in forms.values() for el in form['elements']]
+        if not all(isinstance(el, dict) and isinstance(el.get('kind'), str)
+                   and texts(el, 'text', 'help', 'text2', 'target_formset')
+                   and _conditions_ok(el.get('conditions', []))
+                   and (el['kind'] != 'question' or index(el.get('question'))) for el in elements):
+            wrong.append('elements')
+        if forms and str(f.get('first')) not in forms:
+            wrong.append('first')
+    if wrong:
+        return _('missing or wrong fields: {fields}').format(fields=', '.join(wrong))
     return None
 
 

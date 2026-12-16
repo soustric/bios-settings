@@ -102,6 +102,10 @@ def cmd_read_chip(a):
 def cmd_catalog(a):
     if os.path.exists(a.output):
         sys.exit(_('{path} already exists.').format(path=a.output))
+    size = os.path.getsize(a.image)
+    if size > sources.MAX_SIZE:
+        sys.exit(_('{path}: {error}. Nothing is written.').format(
+            path=a.image, error=_('{n} MiB: too big for a chip image or a catalog').format(n=size // (1024 * 1024))))
     with open(a.image, 'rb') as f:
         img = f.read()
     try:
@@ -280,12 +284,22 @@ def cmd_restore(a):
     if not a.apply:
         print(_('Dry run: nothing is written. Add --apply to restore.'))
         return
-    folder, m = efivars.backup(ev, a.backups, [(e['name'], e['guid'])])
-    if not any(v['name'] == e['name'] and v['guid'] == e['guid'] for v in m['variables']):
-        sys.exit(_('Backing up the current state failed: nothing is written.'))
-    _backed_up(folder)
-    ev.write(e['name'], e['guid'], data, expected=current)
+    with ev.lock():                    # main() already holds it with --apply: for any other caller
+        if ev.read(e['name'], e['guid']) != (attributes, current):
+            sys.exit(_('{name} changed since it was read: nothing is written').format(name=e['name']))
+        folder, m = efivars.backup(ev, a.backups, [(e['name'], e['guid'])])
+        if not _saved(m, e['name'], e['guid'], current):
+            sys.exit(_('Backing up the current state failed: nothing is written.'))
+        _backed_up(folder)
+        ev.write(e['name'], e['guid'], data, expected=current)
     print(_('Restored and read back. Takes effect at the next boot.'))
+
+
+def _saved(manifest, name, guid, content):
+    """True if the backup holds the variable with this content: the state the write replaces."""
+    digest = hashlib.sha256(content).hexdigest()
+    return any(v.get('name') == name and v.get('guid') == guid and v.get('sha256') == digest
+               for v in manifest['variables'])
 
 
 def _field_name(cat, offset):
@@ -368,11 +382,14 @@ def cmd_apcb_checksum(a):
         return
     if never:
         sys.exit(refusal + '\n' + _('Nothing is written.'))
-    folder, m = efivars.backup(ev, a.backups, [(cbs.NAME, cbs.GUID)])
-    if not any(v['name'] == cbs.NAME and v['guid'] == cbs.GUID for v in m['variables']):
-        sys.exit(_('Backing up the variable failed: nothing is written.'))
-    _backed_up(folder)
-    bef, aft = ev.write(cbs.NAME, cbs.GUID, after, expected=data)
+    with ev.lock():                    # main() already holds it with --apply: for any other caller
+        if ev.read(cbs.NAME, cbs.GUID) != (attributes, data):
+            sys.exit(_('{name} changed since it was read: nothing is written').format(name=cbs.NAME))
+        folder, m = efivars.backup(ev, a.backups, [(cbs.NAME, cbs.GUID)])
+        if not _saved(m, cbs.NAME, cbs.GUID, data):
+            sys.exit(_('Backing up the variable failed: nothing is written.'))
+        _backed_up(folder)
+        bef, aft = ev.write(cbs.NAME, cbs.GUID, after, expected=data)
     changed = [i for i in range(len(bef)) if bef[i] != aft[i]]
     if any(not (8 <= i < 12) for i in changed):
         sys.exit(_('WARNING: written, but reading back shows bytes changed outside the checksum: {offsets}\n'
@@ -411,8 +428,10 @@ def cmd_export(a):
     if invisible:
         print(_('{n} variables invisible to the operating system (without the RT attribute), not exported: '
                 'normal, only the BIOS reads them.').format(n=len(invisible)), file=stream)
-    for name, reason in sorted(unreadable.items()):
-        print(_('Not exported: {name} ({reason})').format(name=name, reason=reason), file=stream)
+    names = [name for name, _g in unreadable]
+    for (name, guid), reason in sorted(unreadable.items()):
+        shown = f'{name}-{guid}' if names.count(name) > 1 else name
+        print(_('Not exported: {name} ({reason})').format(name=shown, reason=reason), file=stream)
 
 
 def cmd_import(a):

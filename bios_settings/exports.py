@@ -32,6 +32,10 @@ class ExportError(Exception):
     pass
 
 
+def _integer(v):
+    return isinstance(v, int) and not isinstance(v, bool)        # true is 1 to Python
+
+
 def location(q):
     return (q['variable'], q['guid'].lower(), q['offset'], q['width'])
 
@@ -74,16 +78,17 @@ def _by_location(cat):
 
 
 def export(cat, session, machine, non_default=False):
-    """Returns (text, number of settings exported, {unreadable variable: reason},
-    {invisible variables})."""
+    """Returns (text, number of settings exported, {(unreadable variable, GUID): reason},
+    {(invisible variable, GUID)}): by name and GUID, since two variables may share a name."""
     questions, _prompts = _by_location(cat)
     settings, unreadable, invisible = [], {}, set()
     for q in questions.values():
         if not session.readable(q):
+            k = (q['variable'], q['guid'].lower())
             if (q['variable'], q['guid']) in session.invisible:
-                invisible.add(q['variable'])
+                invisible.add(k)
             else:
-                unreadable[q['variable']] = session.reason(q)
+                unreadable.setdefault(k, session.reason(q))
             continue
         v = session.current_value(q)
         d = session.default(q)
@@ -130,7 +135,7 @@ def read_export(text):
         if not isinstance(r['variable'], str) or not isinstance(r['guid'], str):
             raise ExportError(_('setting no. {n} ({id}): variable or GUID not a text').format(
                 n=k + 1, id=r.get('id', '?')))
-        if not isinstance(r['offset'], int) or not isinstance(r['width'], int):
+        if not _integer(r['offset']) or not _integer(r['width']):
             raise ExportError(_('setting no. {n} ({id}): offset or width not an integer').format(
                 n=k + 1, id=r.get('id', '?')))
     return e

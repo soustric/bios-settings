@@ -250,7 +250,7 @@ def evaluate(expr, question_value):
                 stack.append({'eq': a == b, 'ne': a != b, 'gt': a > b, 'ge': a >= b, 'lt': a < b,
                               'le': a <= b, 'band': a & b, 'bor': a | b, 'add': a + b,
                               'sub': a - b}[name])
-    except (IndexError, KeyError, TypeError):
+    except (IndexError, KeyError, TypeError, ValueError):   # a term edited by hand, in a catalog
         return None
     if len(stack) != 1:
         return None

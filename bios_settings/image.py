@@ -18,6 +18,10 @@ WINDOW_SIZE = 16 * 1024 * 1024
 LZMA_GUID = uuid.UUID('EE4E5898-3914-4259-9D6E-DC7BD79403CF').bytes_le
 EFI_SECTION_GUID_DEFINED = 0x02
 MAX_VOLUME = 64 * 1024 * 1024          # beyond that, a decompressed volume is not one
+# Beyond that, the image is not a BIOS, or is built to exhaust the memory. The DS2501 gives
+# 15 blocks, 25 MiB in all.
+MAX_BLOCKS = 256
+MAX_TOTAL = 256 * 1024 * 1024
 
 
 # Variable through which an AMI BIOS publishes the HII database it filled at boot:
@@ -130,10 +134,12 @@ def decompress(img):
     """Decompresses every LZMA section, recursively.
 
     Returns a list of blocks: the first is the image itself, the next ones the
-    decompressed volumes, each with its origin (parent block, position).
+    decompressed volumes, each with its origin (parent block, position). ReadError beyond
+    MAX_BLOCKS blocks or MAX_TOTAL bytes decompressed.
     """
     blocks = [{'parent': None, 'position': None, 'data': img}]
     seen = {hashlib.sha256(img).digest()}
+    total = 0
     to_explore = [0]
     while to_explore:
         k = to_explore.pop(0)
@@ -149,6 +155,10 @@ def decompress(img):
             if h in seen:
                 continue
             seen.add(h)
+            total += len(out)
+            if len(blocks) >= MAX_BLOCKS or total > MAX_TOTAL:
+                raise ReadError(_('more than {blocks} decompressed volumes or {mib} MiB: not a BIOS image').format(
+                    blocks=MAX_BLOCKS - 1, mib=MAX_TOTAL // (1024 * 1024)))
             blocks.append({'parent': k, 'position': pos, 'data': out})
             to_explore.append(len(blocks) - 1)
     return blocks

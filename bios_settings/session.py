@@ -3,6 +3,8 @@
 No display here: it is what the keyboard interface (tui.py) and the import handle, and
 what the tests check.
 """
+import hashlib
+
 from . import ds2501, efivars, hii
 from .i18n import _
 
@@ -292,25 +294,24 @@ class Session:
             new, allowed = plan[(name, guid)]
             new[offset:offset + width] = v.to_bytes(width, 'little')
             allowed.update(range(offset, offset + width))
-        to_back_up = sorted({(q['variable'], q['guid']) for q in self.questions
-                             if self.data.get((q['variable'], q['guid'])) is not None})
-        backup_folder, m = efivars.backup(self.ev, backups, to_back_up)
-        saved = {(v['name'], v['guid']) for v in m['variables']}
-        if not set(plan) <= saved:
-            raise efivars.VariableError(_('the backup failed: nothing is written'))
-        # Every variable first: content (hence size) unchanged since it was read, NV and RT
-        # attributes. A single one at fault, and nothing is written.
+        # Every variable first, before the backup, so that a refusal leaves nothing behind:
+        # content (hence size) unchanged since it was read, NV and RT attributes. And the
+        # variables the display conditions of the changes read: a setting allowed when it was
+        # put on hold may since be grayed out. A single one at fault, and nothing is written.
         refusals, changed = [], False
-        for name, guid in plan:
+        for name, guid in sorted(set(plan) | self._condition_variables()):
             try:
                 attributes, current = self.ev.read(name, guid)
             except (efivars.VariableError, OSError) as e:
                 refusals.append(f'{name}: {e}')
+                changed = changed or (name, guid) not in plan
                 continue
             if current != self.data[(name, guid)]:
-                refusals.append(_('{name} changed since it was read').format(name=name))
+                refusals.append(_('{name} changed since it was read').format(name=name) if (name, guid) in plan
+                                else _('{name}, read by the display conditions, changed since it was read').format(
+                                    name=name))
                 changed = True
-            elif not attributes & efivars.NV or not attributes & efivars.RT:
+            elif (name, guid) in plan and (not attributes & efivars.NV or not attributes & efivars.RT):
                 refusals.append(_('{name}: attributes 0x{attributes:x}, cannot be changed from the operating '
                                   'system').format(name=name, attributes=attributes))
         if refusals and changed:
@@ -321,10 +322,30 @@ class Session:
                 k = self.key(q)
                 if k in self.pending and self.pending[k] == self.current_value(q):
                     del self.pending[k]
-            raise efivars.VariableError('; '.join(refusals) + _(': nothing is written. The values are read '
-                                                                  'again: check the changes, then write again.'))
+            # Nor those the new state refuses (grayed out, read-only, unreadable): the next F10
+            # would write them unchecked.
+            dropped = []
+            for q, _old, _new in self.changes():
+                reason = self.refusal(q, show_hidden=True)
+                if reason:
+                    self.cancel(q)
+                    dropped.append(f"{q['prompt'] or q['id']} ({reason})")
+            raise efivars.VariableError(
+                '; '.join(refusals) + _(': nothing is written. The values are read again: check the changes, then '
+                                        'write again.')
+                + (' ' + _('Changes no longer allowed, dropped: {settings}.').format(settings='; '.join(dropped))
+                   if dropped else ''))
         if refusals:
             raise efivars.VariableError('; '.join(refusals) + _(': nothing is written'))
+        to_back_up = sorted({(q['variable'], q['guid']) for q in self.questions
+                             if self.data.get((q['variable'], q['guid'])) is not None})
+        backup_folder, m = efivars.backup(self.ev, backups, to_back_up)
+        saved = {(v.get('name'), v.get('guid')): v.get('sha256') for v in m['variables']}
+        if not set(plan) <= set(saved):
+            raise efivars.VariableError(_('the backup failed: nothing is written'))
+        if any(saved[k] != hashlib.sha256(self.data[k]).hexdigest() for k in plan):
+            # Changed between the check and the backup: the backup is not the way back.
+            raise efivars.VariableError(_('the backup does not hold the variables as read: nothing is written'))
         report, written, in_progress = [], [], None
         try:
             for (name, guid), (new, allowed) in plan.items():
@@ -343,6 +364,26 @@ class Session:
         self.pending.clear()
         self.reread()
         return backup_folder, report
+
+    def _condition_variables(self):
+        """The readable variables that the display conditions of the pending changes read, the
+        ones refusal() evaluates, through the questions they refer to."""
+        res = set()
+        for q, _old, _new in self.changes():
+            formset = self.formset_of(q)
+            qids = formset.get('qids', {}) if formset else {}
+
+            def lookup(qid):
+                i = qids.get(str(qid))
+                if i is None:
+                    return None
+                other = self.questions[i]
+                if self.data.get((other['variable'], other['guid'])) is not None:
+                    res.add((other['variable'], other['guid']))
+                return self.value(other)
+            for _kind, expr in q.get('conditions', []):
+                hii.evaluate(expr, lookup)
+        return res
 
     def _after_failure(self, written, in_progress, err):
         """Reads everything again; returns the variables written, and drops their changes from

@@ -11,6 +11,8 @@ import fcntl
 import hashlib
 import json
 import os
+import re
+import stat
 import struct
 import subprocess
 
@@ -38,6 +40,17 @@ class Busy(VariableError):
 
 
 _LOCKS = {}                           # lock path -> [descriptor, holds], for this process
+_GUID = re.compile(r'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')
+
+
+def name_problem(name, guid):
+    """Why NAME-GUID cannot name a variable file, or None. A catalog or a manifest may have
+    been edited by hand: a name with a / would lead out of the variable folder."""
+    if not isinstance(name, str) or not name or '/' in name or '\0' in name:
+        return _('variable name {name!r} not allowed').format(name=name)
+    if not isinstance(guid, str) or not _GUID.fullmatch(guid):
+        return _('GUID {guid!r} not allowed').format(guid=guid)
+    return None
 
 
 def lock_path(directory):
@@ -89,6 +102,9 @@ class Efivars:
                 os.close(fd)
 
     def path(self, name, guid):
+        problem = name_problem(name, guid)
+        if problem:
+            raise VariableError(problem)
         return os.path.join(self.directory, f'{name}-{guid.lower()}')
 
     def exists(self, name, guid):
@@ -352,8 +368,20 @@ def read_backup(folder, variable):
     e = entries[0]
     if not all(isinstance(e.get(c), str) for c in ('guid', 'file', 'sha256')):
         raise VariableError(_('incomplete manifest for {name}: {folder}').format(name=variable, folder=folder))
+    problem = name_problem(e['name'], e['guid'])
+    if problem:
+        raise VariableError(_('manifest of {folder}: {problem}').format(folder=folder, problem=problem))
+    # The manifest says which file to read: only a file of the backup folder itself. Its
+    # hash proves nothing here, since the manifest gives it too.
+    if e['file'] in ('', '.', '..') or '/' in e['file'] or '\0' in e['file']:
+        raise VariableError(_('manifest of {folder}: file {file!r} outside the backup').format(
+            folder=folder, file=e['file']))
+    path = os.path.join(folder, e['file'])
     try:
-        with open(os.path.join(folder, e['file']), 'rb') as f:
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            raise VariableError(_('backup unreadable: {error}').format(error=_('{file} is not a plain file').format(
+                file=e['file'])))
+        with open(path, 'rb') as f:
             raw = f.read()
     except OSError as err:
         raise VariableError(_('backup unreadable: {error}').format(error=err))

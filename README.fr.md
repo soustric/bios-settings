@@ -199,10 +199,12 @@ terminal : 256 couleurs, 8, ou aucune (gras et vidéo inverse).
 **Rien n'est écrit pendant la navigation.** Un réglage modifié est marqué `●` et reste en
 attente. F10 en affiche le récapitulatif, avant et après ; en mode écriture, il demande
 confirmation (`o` en français, `y` en anglais, ou le mot `risque` pour la liste rouge),
-sauvegarde toutes les variables lisibles du catalogue, puis vérifie chaque variable à écrire :
-contenu inchangé depuis l'ouverture, attributs NV et RT. Qu'une seule pose problème, et rien
-n'est écrit ; si l'une a changé, les valeurs sont relues, pour que le F10 suivant parte
-d'elles. Il écrit ensuite chaque variable une seule fois et la relit. Si une écriture
+puis vérifie chaque variable à écrire : contenu inchangé depuis l'ouverture, attributs NV et
+RT ; et les variables que lisent les conditions d'affichage des changements, inchangées elles
+aussi. Qu'une seule pose problème, et rien n'est écrit, pas même la sauvegarde ; si l'une a
+changé, les valeurs sont relues, et les changements que le nouvel état refuse (grisés, par
+exemple) sont abandonnés, pour que le F10 suivant parte d'elles. Il sauvegarde ensuite toutes
+les variables lisibles du catalogue, écrit chaque variable une seule fois et la relit. Si une écriture
 échoue malgré tout en cours de route, il indique les variables déjà écrites, retire leurs
 changements de l'attente, relit tout et rappelle où se trouve la sauvegarde.
 
@@ -292,10 +294,12 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
    depuis le système) et sur la machine (le catalogue, ou la sauvegarde, doit venir de cette
    machine et de ce BIOS) ;
 3. **un verrou**, pour qu'un seul écrivain à la fois travaille sur les variables ;
-4. **une sauvegarde**, forcée sur le disque et relue : toutes les variables lisibles du catalogue, ou la
-   variable visée pour `restore` et `apcb-checksum` ;
-5. **la variable relue** : si elle a changé depuis sa lecture, rien n'est écrit ;
-6. **une seule écriture**, avec les attributs d'origine, **puis une relecture** : seuls les
+4. **la variable relue** : si elle a changé depuis sa lecture, ou l'une de celles que lisent
+   les conditions d'affichage du changement, rien n'est écrit, pas même la sauvegarde ;
+5. **une sauvegarde**, forcée sur le disque et relue, qui doit contenir la variable telle
+   qu'elle a été lue : toutes les variables lisibles du catalogue, ou la variable visée pour
+   `restore` et `apcb-checksum` ;
+6. **la variable relue juste avant d'écrire**, puis **une seule écriture**, avec les attributs d'origine, **puis une relecture** : seuls les
    octets du réglage peuvent avoir changé.
 
 <details>
@@ -344,6 +348,12 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
   avertit, et le catalogue, comme l'image ouverte depuis l'accueil, ne sert qu'à lire. Cet
   indice ne prouve rien pour une version courte ou répandue : le plus sûr reste de lire la
   puce de la machine, depuis l'accueil ou avec `read-chip`.
+- **Un catalogue ou une sauvegarde modifiés à la main sont vérifiés avant usage** : format et
+  version du catalogue, champs de ses questions, menus et conditions d'affichage ; un nom de
+  variable, un GUID ou un fichier de sauvegarde qui mènerait hors du dossier efivarfs ou hors
+  de la sauvegarde est refusé. La décompression d'une image s'arrête au-delà de 256 volumes ou
+  de 256 Mio (le DS2501 donne 15 blocs, 25 Mio), et `catalog` refuse une image de plus de
+  64 Mio.
 - **La variable doit avoir la taille qu'attend le catalogue.**
 - **Elle doit être modifiable depuis le système** (attributs NV et RT).
 - **`restore` refuse une sauvegarde d'une autre machine** : sur les vraies variables,

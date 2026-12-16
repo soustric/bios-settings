@@ -192,10 +192,12 @@ A sheet too long for the panel is read in full with `i`. The colours adapt to th
 
 **Nothing is written while browsing.** A changed setting is marked `●` and stays pending.
 F10 shows the summary, before and after; in write mode, it asks for confirmation (`y`, or the
-word `risk` for the red list), backs up every readable variable of the catalog, then checks
-each variable to write: content unchanged since it was opened, NV and RT attributes. A single
-one at fault, and nothing is written; if one changed, the values are read again, so that the
-next F10 starts from them. It then writes each variable once and reads it back. If
+word `risk` for the red list), then checks each variable to write: content unchanged since it
+was opened, NV and RT attributes; and the variables that the display conditions of the changes
+read, unchanged too. A single one at fault, and nothing is written, not even the backup; if
+one changed, the values are read again, and the changes the new state refuses (grayed out,
+for instance) are dropped, so that the next F10 starts from them. Then it backs up every
+readable variable of the catalog, writes each variable once and reads it back. If
 a write fails anyway along the way, it says which variables are written, drops their changes
 from the pending ones, reads everything again and recalls where the backup is.
 
@@ -280,10 +282,12 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
    operating system) and of the machine (the catalog, or the backup, must come from this
    machine and this BIOS);
 3. **a lock**, so that a single writer works on the variables at a time;
-4. **a backup**, forced to disk and read back: every readable variable of the catalog, or the variable
-   concerned for `restore` and `apcb-checksum`;
-5. **the variable read again**: if it changed since it was read, nothing is written;
-6. **a single write**, with the original attributes, **then read back**: only the bytes of the
+4. **the variable read again**: if it changed since it was read, or one that the display
+   conditions of the change read, nothing is written, not even the backup;
+5. **a backup**, forced to disk and read back, which must hold the variable as it was read:
+   every readable variable of the catalog, or the variable concerned for `restore` and
+   `apcb-checksum`;
+6. **the variable read again right before writing**, then **a single write**, with the original attributes, **then read back**: only the bytes of the
    setting may have changed.
 
 <details>
@@ -330,6 +334,11 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
   the image opened from the home screen, only serves to read. The hint proves nothing for a
   short or common version: the safest remains to read the chip of the machine, from the home
   screen or with `read-chip`.
+- **A catalog or a backup edited by hand is checked before use**: format and version of the
+  catalog, fields of its questions, menus and display conditions; a variable name, a GUID or
+  a backup file that would lead out of the efivarfs folder or out of the backup is refused.
+  Decompressing an image stops beyond 256 volumes or 256 MiB (the DS2501 gives 15 blocks,
+  25 MiB), and `catalog` refuses an image of more than 64 MiB.
 - **The variable must have the size the catalog expects.**
 - **It must be changeable from the operating system** (NV and RT attributes).
 - **`restore` refuses a backup of another machine**: on the real variables, the identity
