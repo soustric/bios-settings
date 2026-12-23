@@ -34,6 +34,8 @@
   `README.fr.md` in the same commit.
 - A commit says what it does, in the imperative: "Export the settings by name".
 - A comment says why, not what the line does.
+- A text file the tool reads or writes is opened with `encoding='utf-8'`: the encoding of the
+  locale is not UTF-8 everywhere, and BIOS texts hold more than ASCII.
 - Work on a branch; `main` is written only with the maintainer's agreement. The clone may
   be shared between several agents and may have been left on `main`: before the first
   commit, check `git branch --show-current`.
@@ -50,6 +52,11 @@
   `--write`), and never without a backup taken just before and checked.
 - **The variable is read again right before writing**, and the write is refused if it
   changed; one write per variable, read back, only the expected bytes changed.
+- **Two pending changes never share bytes**: the second is refused.
+- **The immutable attribute is left as found**: lifted and set back only on a variable that
+  carried it.
+- **A backup says where its variables were read**, and `restore` refuses on the real
+  variables the backup of a copy.
 - **The write lock** is taken before the backup, and a refusal leaves nothing behind.
 - **The catalog must come from the running machine** to write (`built_on`), and an import
   from the same BIOS version.

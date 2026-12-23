@@ -47,7 +47,10 @@ sudo ./bios-settings --write       # la même, où F10 peut écrire après confi
 
 Pour écrire, il faut aussi la commande `chattr`. Les messages sont en anglais, ou en français
 quand la langue du système l'est (`LANG=fr_FR.UTF-8`), quand `BIOS_SETTINGS_LANG=fr`, ou avec
-`--lang fr`. Les commandes et leurs options, elles, restent en anglais.
+`--lang fr`. Les commandes et leurs options, elles, restent en anglais. Les fichiers que l'outil
+écrit (catalogue, export, manifeste d'une sauvegarde) sont en UTF-8 quelle que soit la langue
+du système ; sur un terminal qui ne l'est pas, un caractère qu'il ne sait pas afficher est
+remplacé par `?`.
 
 <p align="center">
   <img src="doc/images/home-fr.svg" width="700"
@@ -140,7 +143,8 @@ deux GUID, l'identifiant porte le début du GUID : `Setup-80e1202e:0x0`. Une val
 **Les sauvegardes** vont dans `/var/lib/bios-settings/backups`, ou dans le dossier indiqué par
 `--backups` ou par la variable d'environnement `BIOS_SETTINGS_BACKUPS`. Chacune est un dossier
 daté : les fichiers bruts d'efivarfs (attributs et données) et un `manifest.json` qui donne
-l'empreinte de chaque variable et l'identité de la machine. Sur un système dont la racine vit
+l'empreinte de chaque variable, l'identité de la machine et le dossier où les variables ont été
+lues (un essai sur une copie arrive ici aussi). Sur un système dont la racine vit
 en mémoire (unRAID, systèmes live), `/var/lib` ne survit pas à un redémarrage : l'outil le
 signale après chaque sauvegarde, et dans le récapitulatif de F10. Faites alors pointer
 `BIOS_SETTINGS_BACKUPS` vers un disque.
@@ -354,12 +358,19 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
   de la sauvegarde est refusé. La décompression d'une image s'arrête au-delà de 256 volumes ou
   de 256 Mio (le DS2501 donne 15 blocs, 25 Mio), et `catalog` refuse une image de plus de
   64 Mio.
+- **Deux changements sur les mêmes octets sont refusés.** Quand deux questions décrivent les
+  mêmes octets d'une variable avec deux largeurs, le second changement est refusé tant que le
+  premier n'est pas annulé : écrits ensemble, l'un déferait une partie de l'autre.
 - **La variable doit avoir la taille qu'attend le catalogue.**
 - **Elle doit être modifiable depuis le système** (attributs NV et RT).
 - **`restore` refuse une sauvegarde d'une autre machine** : sur les vraies variables,
   l'identité enregistrée dans son manifeste (carte, produit, version du BIOS) doit être celle
   de la machine en marche. Les sauvegardes prises par l'ancienne version française de l'outil
   (`reglages-bios`, manifeste `manifeste.json`) se restaurent toujours.
+- **`restore` refuse, sur les vraies variables, la sauvegarde d'une copie** : un essai avec
+  `--efivars` laisse sa sauvegarde dans le même dossier que les autres, avec l'identité de la
+  machine en marche. Depuis la 0.3.6, le manifeste enregistre où les variables ont été lues ;
+  une sauvegarde antérieure ne le dit pas, et elle est acceptée.
 - **Sauvegarde automatique** avant d'écrire : toutes les variables lisibles du catalogue pour
   `set`, `import` et l'interface, la variable visée pour `restore` et `apcb-checksum` ; pas de
   sauvegarde, pas d'écriture.
@@ -367,6 +378,9 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
   a servi à calculer l'écriture, il n'écrit rien.
 - **Une seule écriture**, avec les attributs d'origine, puis **une relecture** : l'outil
   vérifie que seuls les octets du réglage ont changé, et se termine sur une erreur sinon.
+- **L'attribut immuable est laissé comme il était** : le noyau le pose sur la plupart des
+  variables ; l'outil le lève le temps de l'écriture et le remet. Une variable qui ne le portait
+  pas (`Timeout`, `BootOrder`) est écrite sans `chattr`, et reste sans.
 - **Un seul écrivain à la fois** : toute commande lancée avec `--apply`, et F10 dans
   l'interface, prennent un verrou (`/run/lock/bios-settings-efivars.lock` ; pour une copie
   indiquée par `--efivars`, dans la copie) avant la sauvegarde. S'il est déjà pris — par
@@ -405,7 +419,9 @@ Toute écriture passe par les mêmes étapes, qu'elle vienne de `set`, d'`import
 - **Les conditions d'affichage ne sont évaluées que par l'interface, `set` et `import`**, et
   seulement pour les opérations courantes (comparaisons, ET, OU, NON). `search` et `get`
   listent aussi des réglages que le BIOS cache ou grise dans l'état actuel ; `set` accepte un
-  réglage caché, nommé exprès, pas un réglage grisé.
+  réglage caché, nommé exprès, pas un réglage grisé. Il en va de même d'une option que le BIOS
+  cache dans l'état actuel : l'interface ne la propose que si les réglages cachés sont montrés
+  (touche `c`), `set` et `import` l'acceptent sans avertir.
 - **Seule la compression LZMA est prise en charge.** Un BIOS compressé autrement (Tiano, LZMA
   avec filtre x86) donnera un catalogue incomplet.
 - **Les intitulés viennent d'une association** entre paquets de chaînes et paquets de

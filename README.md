@@ -45,6 +45,8 @@ sudo ./bios-settings --write       # the same, where F10 may write after confirm
 
 Writing also needs the `chattr` command. The messages are in English, or in French when the
 locale is French (`LANG=fr_FR.UTF-8`), when `BIOS_SETTINGS_LANG=fr`, or with `--lang fr`.
+The files the tool writes (catalog, export, manifest of a backup) are UTF-8 whatever the
+locale; on a terminal that is not, a character it cannot show is replaced by `?`.
 
 <p align="center">
   <img src="doc/images/home-en.svg" width="700"
@@ -134,8 +136,9 @@ by a number (`0x1000`).
 
 **The backups** go to `/var/lib/bios-settings/backups`, or to the folder given by `--backups`
 or by the `BIOS_SETTINGS_BACKUPS` environment variable. Each one is a dated folder: the raw
-efivarfs files (attributes and data) and a `manifest.json` with the hash of each variable and
-the identity of the machine. On a system whose root filesystem lives in memory (unRAID, live
+efivarfs files (attributes and data) and a `manifest.json` with the hash of each variable, the
+identity of the machine and the folder the variables were read from (a trial on a copy also
+lands here). On a system whose root filesystem lives in memory (unRAID, live
 systems), `/var/lib` does not survive a reboot: the tool says so after each backup, and in
 the F10 summary. Point `BIOS_SETTINGS_BACKUPS` at a disk.
 
@@ -339,12 +342,19 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
   a backup file that would lead out of the efivarfs folder or out of the backup is refused.
   Decompressing an image stops beyond 256 volumes or 256 MiB (the DS2501 gives 15 blocks,
   25 MiB), and `catalog` refuses an image of more than 64 MiB.
+- **Two changes on the same bytes are refused.** When two questions describe the same bytes of a
+  variable with two widths, the second change is refused until the first is undone: written
+  together, one would undo part of the other.
 - **The variable must have the size the catalog expects.**
 - **It must be changeable from the operating system** (NV and RT attributes).
 - **`restore` refuses a backup of another machine**: on the real variables, the identity
   recorded in its manifest (board, product, BIOS version) must be the one of the running
   machine. Backups taken by the former French version of the tool (`reglages-bios`,
   `manifeste.json` manifest) can still be restored.
+- **`restore` refuses, on the real variables, the backup of a copy**: a trial with `--efivars`
+  leaves its backup in the same folder as the others, with the identity of the running machine.
+  Since 0.3.6 the manifest records where the variables were read; a backup taken before does
+  not say, and is accepted.
 - **Automatic backup** before writing: every readable variable of the catalog for `set`,
   `import` and the interface, the variable concerned for `restore` and `apcb-checksum`; no
   backup, no write.
@@ -352,6 +362,9 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
   from which it computed its write, it writes nothing.
 - **A single write**, with the original attributes, then **read back**: the tool checks that
   only the bytes of the setting changed, and exits with an error otherwise.
+- **The immutable attribute is left as found**: the kernel puts it on most variables; the tool
+  lifts it for the write and sets it back. A variable that did not carry it (`Timeout`,
+  `BootOrder`) is written without `chattr`, and stays without.
 - **One writer at a time**: every command run with `--apply`, and F10 in the interface, take
   a lock (`/run/lock/bios-settings-efivars.lock`; for a copy given with `--efivars`, inside
   the copy) before the backup. If it is already held — the interface in another terminal, a
@@ -386,7 +399,9 @@ Every write goes through the same steps, whether it comes from `set`, `import`, 
 - **Display conditions are only evaluated by the interface, `set` and `import`**, and only for
   the common operations (comparisons, AND, OR, NOT). `search` and `get` also list settings the
   BIOS hides or grays out in the current state; `set` accepts a hidden one, named on purpose,
-  not a grayed one.
+  not a grayed one. The same holds for an option the BIOS hides in the current state: the
+  interface only offers it when hidden settings are shown (the `c` key), `set` and `import`
+  accept it without a warning.
 - **Only LZMA compression is supported.** A BIOS compressed otherwise (Tiano, LZMA with an x86
   filter) will give an incomplete catalog.
 - **The prompts come from a matching** between string packages and form packages, which the

@@ -147,12 +147,12 @@ def parse_strings(d, package):
             elif b == 0x22:                    # SIBT_SKIP1
                 sid += d[p]
                 p += 1
-            elif b == 0x30:                    # SIBT_EXT1: type, length (u8)
-                p += d[p + 1] - 1
-            elif b == 0x31:                    # SIBT_EXT2: type, length (u16)
-                p += struct.unpack_from('<H', d, p + 1)[0] - 1
-            elif b == 0x32:                    # SIBT_EXT4: type, length (u32)
-                p += struct.unpack_from('<I', d, p + 1)[0] - 1
+            elif b in (0x30, 0x31, 0x32):      # SIBT_EXT1, 2, 4: type, length (u8, u16, u32)
+                size = {0x30: 1, 0x31: 2, 0x32: 4}[b]
+                length = _int(d, p + 1, size)
+                if length < 2 + size:          # shorter than its own header: it would be read again, forever
+                    break
+                p += length - 1
             else:                              # SCSU, fonts...: stop there
                 break
     except (ValueError, IndexError, struct.error):
@@ -447,6 +447,10 @@ def parse_forms(d, package):
                 add({'kind': 'question', 'local_index': len(questions) - 1, 'conditions': q['conditions']})
                 if scope:
                     stack.append({'frame': 'question'})
+                else:
+                    # Without a scope it has neither options nor defaults: those met next
+                    # belong to a statement the tool does not decode (TIME, DATE, STRING).
+                    q = None
             elif op == OP_ORDERED_LIST:
                 q = None                       # its options are not those of a ONE_OF
                 if scope:

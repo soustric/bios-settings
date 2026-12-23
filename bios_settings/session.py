@@ -83,8 +83,18 @@ class Session:
         self.questions = cat['questions']
         self.formsets = cat.get('formsets', [])
         self.formsets_by_guid = {}
+        # The form set of each question, by the question itself: a GUID may name several form
+        # sets (one per port of a network card), and a question identifier only has a meaning
+        # in its own.
+        self._formset_index = {}
         for i, f in enumerate(self.formsets):
             self.formsets_by_guid.setdefault(f['guid'], i)
+            listed = list(f.get('qids', {}).values())
+            listed += [el.get('question') for form in f.get('forms', {}).values() for el in form.get('elements', [])
+                       if el.get('kind') == 'question']
+            for k in listed:
+                if isinstance(k, int) and 0 <= k < len(self.questions):
+                    self._formset_index.setdefault(id(self.questions[k]), i)
         self.data = {}           # (name, guid) -> bytes, or None if unreadable
         self.attributes = {}     # (name, guid) -> attributes, for the variables read
         self.reasons = {}        # (name, guid) -> why unreadable
@@ -173,7 +183,10 @@ class Session:
         return f
 
     def formset_of(self, q):
-        i = self.formsets_by_guid.get(q.get('formset_guid'))
+        """The form set that lists the question; failing that, the first of its GUID."""
+        i = self._formset_index.get(id(q))
+        if i is None:
+            i = self.formsets_by_guid.get(q.get('formset_guid'))
         return self.formsets[i] if i is not None else None
 
     def state(self, conditions, formset):
@@ -231,8 +244,24 @@ class Session:
         k = self.key(q)
         if v == self.current_value(q):
             self.pending.pop(k, None)
-        else:
-            self.pending[k] = v
+            return None
+        other = self._overlapping(k)
+        if other is not None:
+            return _('shares bytes of {variable} with the pending change of "{other}": undo that one '
+                     'first').format(variable=q['variable'], other=other)
+        self.pending[k] = v
+        return None
+
+    def _overlapping(self, k):
+        """The name of a pending change at another location of the same variable that shares
+        bytes with location k, or None. Two questions may describe the same bytes with two
+        widths: written together, the second would undo part of the first, and the summary
+        would show a value that is not the one written."""
+        name, guid, offset, width = k
+        for other in self.pending:
+            if other != k and other[:2] == (name, guid) and other[2] < offset + width and offset < other[2] + other[3]:
+                q = next((q for q in self.questions if self.key(q) == other), None)
+                return (q['prompt'] or q['id']) if q else f'{name}:0x{other[2]:x}'
         return None
 
     def cancel(self, q):
@@ -292,6 +321,9 @@ class Session:
                         name=name, reason=self.reasons.get((name, guid))))
                 plan[(name, guid)] = (bytearray(read), set())
             new, allowed = plan[(name, guid)]
+            if allowed & set(range(offset, offset + width)):
+                raise efivars.VariableError(_('{name}: two changes share the bytes at offset 0x{offset:x}: nothing '
+                                              'is written').format(name=name, offset=offset))
             new[offset:offset + width] = v.to_bytes(width, 'little')
             allowed.update(range(offset, offset + width))
         # Every variable first, before the backup, so that a refusal leaves nothing behind:

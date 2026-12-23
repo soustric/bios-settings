@@ -88,7 +88,7 @@ def cmd_read_chip(a):
     if os.path.exists(a.output):
         sys.exit(_('{path} already exists.').format(path=a.output))
     img = sources.read_chip(reads=a.reads)
-    with open(a.output, 'wb') as f:
+    with open(a.output, 'xb') as f:            # never over a file that appeared during the reads
         f.write(img)
     hints = image.bios_hints(img)
     print(_('{reads} identical reads, {n} bytes -> {path}').format(reads=a.reads, n=len(img), path=a.output))
@@ -115,7 +115,8 @@ def cmd_catalog(a):
     except Exception as e:  # noqa: BLE001 - any file can make the decoding fail
         sys.exit(_('{path}: decoding failed ({error}). Nothing is written.').format(
             path=a.image, error=f'{type(e).__name__}: {e}'))
-    with open(a.output, 'x') as f:
+    # UTF-8 whatever the locale, as load_catalog reads it: BIOS texts hold more than ASCII.
+    with open(a.output, 'x', encoding='utf-8') as f:
         json.dump(cat, f, indent=1, ensure_ascii=False)
     qs = cat['questions']
     variables = sorted({(q['variable'], q['variable_size']) for q in qs})
@@ -266,8 +267,12 @@ def cmd_set(a):
 def cmd_restore(a):
     ev = efivars.Efivars(a.efivars)
     if ev.real:
-        machine = efivars.read_manifest(a.backup).get('machine')
-        mismatches = efivars.identity_mismatches(machine, efivars.machine_identity())
+        manifest = efivars.read_manifest(a.backup)
+        copy = efivars.from_a_copy(manifest)
+        if copy:
+            sys.exit(_('Backup taken from a copy of the variables ({directory}), not from those of the machine: '
+                       'nothing is written.').format(directory=copy))
+        mismatches = efivars.identity_mismatches(manifest.get('machine'), efivars.machine_identity())
         if mismatches:
             sys.exit(_('Backup made on another machine or under another BIOS ({mismatches}): nothing is '
                        'written.').format(mismatches=sources.describe_mismatches(mismatches, 'backup')))
@@ -418,9 +423,15 @@ def cmd_export(a):
     machine = efivars.machine_identity() if ev.real else (cat.get('built_on') or {})
     text, n, unreadable, invisible = exports.export(cat, Session(cat, ev), machine, a.non_default)
     if a.output == '-':
-        sys.stdout.write(text)
+        # The export is data: UTF-8 as in a file, not the encoding of the terminal.
+        binary = getattr(sys.stdout, 'buffer', None)
+        if binary is None:
+            sys.stdout.write(text)
+        else:
+            sys.stdout.flush()
+            binary.write(text.encode('utf-8'))
     else:
-        with open(a.output, 'x') as f:
+        with open(a.output, 'x', encoding='utf-8') as f:
             f.write(text)
     stream = sys.stderr if a.output == '-' else sys.stdout
     print((_('{n} settings exported (those that differ from the default) -> {path}') if a.non_default
@@ -442,7 +453,8 @@ def cmd_import(a):
         sys.exit(mismatch + ' ' + _('Nothing is written.'))
     try:
         if a.file == '-':
-            text = sys.stdin.read()
+            binary = getattr(sys.stdin, 'buffer', None)
+            text = sys.stdin.read() if binary is None else binary.read().decode('utf-8')
         else:
             with open(a.file, encoding='utf-8') as f:
                 text = f.read()
@@ -554,6 +566,10 @@ def _language_from(argv):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     i18n.choose(_language_from(argv))
+    # A message the terminal cannot show (an accent, a BIOS text, under an ASCII locale) must
+    # not end a command in a traceback: the character is replaced.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='replace')
     p = argparse.ArgumentParser(
         prog='bios-settings', description=_('Read, back up and change the settings of the BIOS. Without a command: '
                                             "the keyboard interface, which reads the machine's chip or opens a file."))

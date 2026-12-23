@@ -20,6 +20,10 @@ MESSAGES = {
         'inconnus : catalogue antérieur à leur relevé, refaites-le avec la commande catalog',
     'none': 'aucun',
     'Restored and read back. Takes effect at the next boot.': 'Restauré et relu. Prend effet au prochain démarrage.',
+    'Backup taken from a copy of the variables ({directory}), not from those of the machine: nothing is '
+    'written.':
+        'Sauvegarde prise sur une copie des variables ({directory}), pas sur celles de la machine : rien '
+        'n\'est écrit.',
     'The stored checksum does not match the settings of the variable. What the APCB holds, the\n'
     'tool does not read: at boot, the BIOS only copies the variable when the stored checksum\n'
     'differs from the one of the APCB.':
@@ -354,6 +358,11 @@ MESSAGES = {
         'caché par le BIOS dans l\'état actuel (la touche c montre les réglages cachés)',
     '0x{value:x} does not fit in {width} byte(s)': '0x{value:x} ne tient pas sur {width} octet(s)',
     'the backup failed: nothing is written': 'la sauvegarde a échoué : rien n\'est écrit',
+    'shares bytes of {variable} with the pending change of "{other}": undo that one first':
+        'partage des octets de {variable} avec le changement en attente de « {other} » : annulez d\'abord '
+        'celui-ci',
+    '{name}: two changes share the bytes at offset 0x{offset:x}: nothing is written':
+        '{name} : deux changements partagent les octets à l\'offset 0x{offset:x} : rien n\'est écrit',
     '0x{value:x} is not an option the BIOS allows': '0x{value:x} n\'est pas une option permise par le BIOS',
     'invisible to the operating system': 'invisible pour le système',
     'variable {name}: {reason}': 'variable {name} : {reason}',

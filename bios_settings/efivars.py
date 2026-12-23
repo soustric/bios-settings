@@ -2,8 +2,8 @@
 
 An efivarfs file holds 4 bytes of attributes followed by the data. It is written in a
 single write() call, with the same attributes as the variable in place. The kernel
-protects these files with the immutable attribute: it is lifted for the time of the
-write, then set back.
+protects most of these files with the immutable attribute: where a file carries it, it is
+lifted for the time of the write, then set back.
 """
 import contextlib
 import datetime
@@ -61,6 +61,28 @@ def lock_path(directory):
     # A fixed place, not $TMPDIR: two processes with two TMPDIR would take two locks.
     base = next(b for b in ('/run/lock', '/run', '/tmp') if os.path.isdir(b))
     return os.path.join(base, 'bios-settings-efivars.lock')
+
+
+# FS_IOC_GETFLAGS, _IOR('f', 1, long) in the encoding every architecture with UEFI shares; the
+# kernel fills an int.
+_GETFLAGS = (2 << 30) | (struct.calcsize('l') << 16) | (ord('f') << 8) | 1
+_IMMUTABLE = 0x10
+
+
+def immutable(path):
+    """True if the file carries the immutable attribute. The kernel sets it on the variables it
+    does not know, most of them, and not on the standard ones (Timeout, BootOrder...). When the
+    attribute cannot be read: True, what the tool assumed of every variable before 0.3.6;
+    chattr then fails the same way, and nothing is written."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            flags = fcntl.ioctl(fd, _GETFLAGS, bytes(8))
+        finally:
+            os.close(fd)
+    except OSError:
+        return True
+    return bool(struct.unpack_from('=i', flags)[0] & _IMMUTABLE)
 
 
 def is_efivarfs(directory, reference=None):
@@ -160,7 +182,11 @@ class Efivars:
             raise VariableError(_('attributes 0x{attributes:x}: the variable cannot be changed from the '
                                   'operating system').format(attributes=attributes))
         path = self.path(name, guid)
-        self._immutable(path, False)              # on failure: nothing is written
+        # Set back only where it was: a variable left immutable that was not (Timeout) would no
+        # longer be the one found, until the next boot.
+        protected = self.real and immutable(path)
+        if protected:
+            self._immutable(path, False)          # on failure: nothing is written
         failure = reset = None
         try:
             try:
@@ -179,7 +205,7 @@ class Efivars:
         finally:
             # The immutable attribute is set back whatever happens, Ctrl-C included; if it is
             # not, say so without hiding what the write did.
-            if os.path.exists(path):
+            if protected and os.path.exists(path):
                 try:
                     self._immutable(path, True)
                 except VariableError as e:
@@ -201,7 +227,8 @@ def machine_identity():
     res = {}
     for field in ('board_vendor', 'board_name', 'product_name', 'bios_vendor', 'bios_version', 'bios_date'):
         try:
-            with open(f'/sys/class/dmi/id/{field}') as f:
+            # A board may leave anything in these fields: undecodable bytes are replaced.
+            with open(f'/sys/class/dmi/id/{field}', encoding='utf-8', errors='replace') as f:
                 res[field] = f.read().strip()
         except OSError:
             pass
@@ -230,7 +257,7 @@ def mount_type(path, mounts='/proc/mounts'):
     path = os.path.realpath(path)
     best, kind = '', None
     try:
-        with open(mounts) as f:
+        with open(mounts, encoding='utf-8', errors='replace') as f:      # a mount point is any bytes
             for line in f:
                 fields = line.split()
                 if len(fields) < 3:
@@ -268,7 +295,11 @@ def backup(ev, destination, variables=None, exclude=('dump-type',)):
             folder = os.path.join(destination, f'{stamp}-{n}')
     if variables is None:
         variables = [v for v in ev.list() if not v[0].startswith(tuple(exclude))]
-    manifest = {'date': stamp, 'machine': machine_identity(), 'variables': [], 'unreadable': []}
+    # Where the variables were read: `machine` is the running one even for a copy given with
+    # --efivars, and such a backup must not pass for one of the machine (see restore).
+    manifest = {'date': stamp, 'machine': machine_identity(),
+                'efivars': {'directory': os.path.abspath(ev.directory), 'real': ev.real},
+                'variables': [], 'unreadable': []}
     for name, guid in variables:
         try:
             attributes, data = ev.read(name, guid)
@@ -288,7 +319,7 @@ def backup(ev, destination, variables=None, exclude=('dump-type',)):
         manifest['variables'].append({'name': name, 'guid': guid, 'attributes': attributes,
                                       'size': len(data), 'file': file,
                                       'sha256': hashlib.sha256(data).hexdigest()})
-    with open(os.path.join(folder, 'manifest.json'), 'w') as f:
+    with open(os.path.join(folder, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
         _on_disk(f)
     for d in (folder, destination):           # the names too: the backup is the way back
@@ -325,13 +356,24 @@ def read_manifest(folder):
     if not os.path.exists(path) and os.path.exists(os.path.join(folder, 'manifeste.json')):
         path = os.path.join(folder, 'manifeste.json')
     try:
-        with open(path) as f:
+        # A manifest written before 0.3.6 is in the encoding of its locale: what restore
+        # needs of it (names, files, hashes) is ASCII, the rest is replaced.
+        with open(path, encoding='utf-8', errors='replace') as f:
             manifest = _english(json.load(f))
     except (OSError, ValueError) as e:
         raise VariableError(_('manifest unreadable: {path}: {error}').format(path=path, error=e))
     if not isinstance(manifest, dict) or not isinstance(manifest.get('variables'), list):
         raise VariableError(_('manifest without a list of variables: {path}').format(path=path))
     return manifest
+
+
+def from_a_copy(manifest):
+    """The folder the backup was taken from when it is a copy of the variables, not those of the
+    machine; None otherwise, and for a backup taken before 0.3.6, which does not say."""
+    origin = manifest.get('efivars')
+    if isinstance(origin, dict) and origin.get('real') is False:
+        return str(origin.get('directory') or '?')
+    return None
 
 
 def _entries(manifest, variable):

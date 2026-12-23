@@ -643,9 +643,11 @@ class TestSafeguards(unittest.TestCase):
 
     @contextmanager
     def real_variables(self, machine=MACHINE):
-        """The fake folder passes for efivarfs, on a machine of given identity; chattr neutralized."""
+        """The fake folder passes for efivarfs, on a machine of given identity; its variables
+        immutable as the kernel makes them, chattr neutralized."""
         with mock.patch.object(efivars, 'EFIVARS', self.efi), \
                 mock.patch.object(efivars, 'machine_identity', return_value=machine), \
+                mock.patch.object(efivars, 'immutable', return_value=True), \
                 mock.patch.object(efivars.subprocess, 'run'):
             yield
 
@@ -683,6 +685,7 @@ class TestSafeguards(unittest.TestCase):
         def manifest_of(machine):
             m = efivars.read_manifest(backup)
             m['machine'] = machine
+            m['efivars']['real'] = True                   # as if taken on the machine, not on this copy
             with open(os.path.join(backup, 'manifest.json'), 'w') as f:
                 json.dump(m, f)
         for saved, here in ((dict(MACHINE, board_name='OtherBoard'), MACHINE), ({}, {})):  # or unreadable
@@ -942,6 +945,7 @@ class TestSafeguards(unittest.TestCase):
             if cmd[1] == '+i':
                 raise subprocess.CalledProcessError(1, cmd)
         with mock.patch.object(efivars.subprocess, 'run', side_effect=run), \
+                mock.patch.object(efivars, 'immutable', return_value=True), \
                 self.assertRaises(session.PartialWrite) as e:
             s.apply(self.backups)
         self.assertEqual(e.exception.written, [('AmdSetup', str(GUID_VAR))])
@@ -1864,6 +1868,271 @@ class TestAuditOf034(unittest.TestCase):
         self.assertIn('8 bytes', unreadable[('AmdSetup', g2)])
         self.assertIn('20 bytes', unreadable[('AmdSetup', g3)])
         self.assertEqual(invisible, set())
+
+
+class TestAuditOf035(unittest.TestCase):
+    """The audit of 0.3.5."""
+
+    setUp, tearDown = TestWriting.setUp, TestWriting.tearDown
+    run_cli, content = TestWriting.run_cli, TestWriting.content
+
+    @staticmethod
+    def numeric(name, offset, width, **fields):
+        return dict({'id': name, 'prompt': name, 'help': '', 'type': 'NUMERIC', 'flags': 0, 'variable': 'AmdSetup',
+                     'guid': str(GUID_VAR), 'variable_size': 16, 'offset': offset, 'width': width, 'options': [],
+                     'defaults': [], 'conditions': [], 'min': 0, 'max': (1 << 8 * width) - 1, 'step': 0,
+                     'formset_guid': None}, **fields)
+
+    # --- 1. Two changes on the same bytes ----------------------------------------------
+
+    def test_overlapping_changes_refused(self):
+        """Two questions may describe the same bytes with two widths: put on hold together, the
+        second would undo part of the first, and the summary would lie."""
+        word, high, next_ = self.numeric('word', 8, 2), self.numeric('high', 9, 1), self.numeric('next', 10, 1)
+        s = session.Session({'questions': [word, high, next_], 'formsets': []}, efivars.Efivars(self.efi))
+        self.assertIsNone(s.change(word, 0x1234))
+        self.assertIn('"word"', s.change(high, 0x99))
+        self.assertIsNone(s.change(next_, 0x77))                       # the neighbour is not concerned
+        self.assertIsNone(s.change(word, 0x4321))                      # nor the same setting, changed again
+        self.assertEqual([(q['id'], new) for q, _old, new in s.changes()], [('word', 0x4321), ('next', 0x77)])
+        s.cancel(word)
+        self.assertIsNone(s.change(high, 0x99))                        # once the first is undone
+        self.assertIn('"high"', s.change(word, 0x1234))
+
+    def test_overlapping_changes_never_written(self):
+        """Even put on hold without change(): nothing is written, not even the backup."""
+        word, high = self.numeric('word', 8, 2), self.numeric('high', 9, 1)
+        s = session.Session({'questions': [word, high], 'formsets': []}, efivars.Efivars(self.efi))
+        s.pending[s.key(word)], s.pending[s.key(high)] = 0x1234, 0x99
+        before = self.content()
+        with self.assertRaises(efivars.VariableError) as e:
+            s.apply(self.backups)
+        self.assertNotIsInstance(e.exception, session.PartialWrite)
+        self.assertIn('nothing is written', str(e.exception))
+        self.assertEqual(self.content(), before)
+        self.assertFalse(os.path.exists(self.backups))
+
+
+    # --- 2. The backup of a copy is not one of the machine ----------------------------------
+
+    real_variables = TestSafeguards.real_variables
+
+    def test_backup_of_a_copy_not_restored_on_the_machine(self):
+        """A trial on a copy (--efivars) leaves its backup among the others, with the identity of
+        the running machine: restore must not take it for the state of the real variables."""
+        name = ('AmdSetup', str(GUID_VAR))
+        with mock.patch.object(efivars, 'machine_identity', return_value=MACHINE):
+            copy, manifest = efivars.backup(efivars.Efivars(self.efi), self.backups, [name])
+        self.assertEqual(manifest['efivars'], {'directory': self.efi, 'real': False})
+        with self.real_variables():
+            real, manifest = efivars.backup(efivars.Efivars(self.efi), self.backups, [name])
+        self.assertTrue(manifest['efivars']['real'])
+        flip(self.var, 4)
+        changed = self.content()
+        with self.real_variables(), self.assertRaises(SystemExit) as e:
+            self.run_cli('restore', copy, 'AmdSetup', '--apply', '--backups', self.backups)
+        self.assertIn('copy of the variables', str(e.exception.code))
+        self.assertEqual(self.content(), changed)
+        self.run_cli('restore', copy, 'AmdSetup', '--apply', '--backups', self.backups)     # onto the copy: yes
+        self.assertNotEqual(self.content(), changed)
+        flip(self.var, 4)
+        with self.real_variables():
+            self.run_cli('restore', real, 'AmdSetup', '--apply', '--backups', self.backups)
+        self.assertNotEqual(self.content(), changed)
+
+    def test_backup_that_does_not_say_where_it_comes_from(self):
+        """A backup taken before 0.3.6 stays restorable on the machine."""
+        with mock.patch.object(efivars, 'machine_identity', return_value=MACHINE):
+            folder, _m = efivars.backup(efivars.Efivars(self.efi), self.backups, [('AmdSetup', str(GUID_VAR))])
+        path = os.path.join(folder, 'manifest.json')
+        with open(path) as f:
+            manifest = json.load(f)
+        del manifest['efivars']
+        with open(path, 'w') as f:
+            json.dump(manifest, f)
+        before = self.content()
+        flip(self.var, 4)
+        with self.real_variables():
+            self.run_cli('restore', folder, 'AmdSetup', '--apply', '--backups', self.backups)
+        self.assertEqual(self.content(), before)
+
+
+    # --- 3. The files of the tool are UTF-8, whatever the locale -----------------------------
+
+    def test_files_written_in_utf8_under_another_locale(self):
+        """catalog, export and backup under an ASCII locale: BIOS texts hold more than ASCII, and
+        the catalog was left cut in the middle, by a traceback."""
+        import subprocess
+        texts = list(STRINGS)
+        texts[2], texts[5] = 'UMA ≤ 4 Go — taille', '4G 默认'             # prompt and label of AmdSetup:0x4
+        img = os.path.join(self.tmp.name, 'bios.bin')
+        with open(img, 'wb') as f:
+            f.write(b'_FVH' + form_package() + string_package(texts))
+        cat, export = os.path.join(self.tmp.name, 'new.json'), os.path.join(self.tmp.name, 'export.json')
+        tool = os.path.join(os.path.dirname(HERE), 'bios-settings')
+        env = dict(os.environ, LC_ALL='C', PYTHONCOERCECLOCALE='0', BIOS_SETTINGS_LANG='fr')
+        env.pop('PYTHONUTF8', None), env.pop('PYTHONIOENCODING', None)
+
+        def run(*args, stdin=None, code=0):
+            r = subprocess.run([sys.executable, '-X', 'utf8=0', tool, '--efivars', self.efi, *args], env=env,
+                               capture_output=True, input=stdin)
+            self.assertEqual(r.returncode, code, r.stderr.decode('utf-8', 'replace'))
+            return r.stderr if code else r.stdout
+        with open(os.path.join(self.efi, f'Short-{GUID_VAR}'), 'wb') as f:
+            f.write(b'\x07')                                           # unreadable: its reason, in French
+        run('catalog', img, cat)
+        self.assertEqual(sources.load_catalog(cat)['questions'][1]['prompt'], 'UMA ≤ 4 Go — taille')
+        with open(cat, 'rb') as f:
+            self.assertIn('默认'.encode('utf-8'), f.read())
+        run('export', cat, export)
+        with open(export, encoding='utf-8') as f:
+            self.assertEqual(exports.read_export(f.read())['settings'][1]['prompt'], 'UMA ≤ 4 Go — taille')
+        piped = run('export', cat)                                     # to the standard output: UTF-8 too
+        self.assertEqual(exports.read_export(piped.decode('utf-8'))['settings'][1]['prompt'], 'UMA ≤ 4 Go — taille')
+        self.assertIn(b'UMA ? 4 Go', run('search', cat, 'UMA'))        # shown as the terminal can
+        # Read back from the standard input, as far as the check of the machine: the image
+        # built here carries no BIOS version, so its catalog only serves to read.
+        self.assertIn(b'bios_version', run('import', cat, '-', stdin=piped, code=1))
+        run('backup', '--backups', self.backups)
+        manifest = efivars.read_manifest(os.path.join(self.backups, os.listdir(self.backups)[0]))
+        self.assertEqual([v['name'] for v in manifest['unreadable']], ['Short'])
+
+    def test_manifest_in_another_encoding_still_read(self):
+        """A manifest written under a Latin-1 locale, before 0.3.6, with an accent in a reason."""
+        folder, _m = efivars.backup(efivars.Efivars(self.efi), self.backups, [('AmdSetup', str(GUID_VAR))])
+        path = os.path.join(folder, 'manifest.json')
+        with open(path, encoding='utf-8') as f:
+            manifest = json.load(f)
+        manifest['unreadable'] = [{'name': 'X', 'guid': str(GUID_VAR), 'error': 'variable illisible : X-…'[:-1] + 'é'}]
+        with open(path, 'w', encoding='latin-1') as f:
+            json.dump(manifest, f, ensure_ascii=False)
+        e, _attributes, data = efivars.read_backup(folder, 'AmdSetup')
+        self.assertEqual((e['name'], data), ('AmdSetup', self.content()[4:]))
+
+    def test_identity_fields_that_are_not_text(self):
+        """A DMI field of undecodable bytes gave a traceback, at each command."""
+        real = open
+
+        def dmi(path, *args, **kw):
+            if str(path).startswith('/sys/class/dmi/id/'):
+                path = os.path.join(self.tmp.name, 'dmi')
+                with real(path, 'wb') as f:
+                    f.write(b'Board \xff\xfe\n')
+            return real(path, *args, **kw)
+        with mock.patch('builtins.open', dmi):
+            identity = efivars.machine_identity()
+        self.assertEqual(identity['board_name'], 'Board \ufffd\ufffd')
+
+
+    # --- 4. The immutable attribute is set back only where it was ----------------------------
+
+    def test_immutable_attribute_left_as_found(self):
+        """The kernel does not make the standard variables immutable (Timeout, BootOrder): the
+        tool left them so after a write, until the next boot."""
+        ev = efivars.Efivars(self.efi)
+        ev.real = True
+        for found, expected in ((False, []), (True, ['-i', '+i'])):
+            calls, before = [], self.content()[4:]
+            with mock.patch.object(efivars, 'immutable', return_value=found), \
+                    mock.patch.object(efivars.subprocess, 'run', side_effect=lambda cmd, check: calls.append(cmd[1])):
+                ev.write('AmdSetup', str(GUID_VAR), bytes([before[0] ^ 1]) + before[1:], expected=before)
+            self.assertEqual(calls, expected)
+            self.assertEqual(self.content()[4], before[0] ^ 1)                  # written in both cases
+
+    def test_reading_the_immutable_attribute(self):
+        self.assertIs(efivars.immutable(os.path.join(self.efi, 'missing')), True)     # unreadable: as before
+        self.assertIsInstance(efivars.immutable(self.var), bool)
+        with mock.patch.object(efivars.fcntl, 'ioctl', return_value=struct.pack('=iI', 0x10, 0)):
+            self.assertIs(efivars.immutable(self.var), True)
+        with mock.patch.object(efivars.fcntl, 'ioctl', return_value=struct.pack('=iI', 0x80, 0)):
+            self.assertIs(efivars.immutable(self.var), False)
+        self.assertEqual(efivars._GETFLAGS, 0x80086601 if struct.calcsize('l') == 8 else 0x80046601)
+
+
+    # --- 5. A string block shorter than its own header ----------------------------------------
+
+    def test_string_block_of_length_zero(self):
+        """An extension block (SIBT_EXT) that gives itself a length of 0 was read again, forever."""
+        import signal
+        for code, size in ((0x30, 1), (0x31, 2), (0x32, 4)):
+            package = bytearray(string_package(['first', 'second']))
+            info = struct.unpack_from('<I', package, 8)[0]
+            end = info + 1 + len('first'.encode('utf-16-le')) + 2
+            package[end:end + 2 + size] = bytes([code, 0]) + bytes(size)       # in place of "second"
+            sp = list(hii.string_packages(bytes(package)))[0]
+            signal.signal(signal.SIGALRM, lambda *_: self.fail('parse_strings does not end'))
+            signal.alarm(5)
+            try:
+                self.assertEqual(hii.parse_strings(bytes(package), sp), {1: 'first'})
+            finally:
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, signal.SIG_DFL)
+
+    def test_string_extension_block_skipped(self):
+        """A well-formed one is skipped, and the strings after it are read."""
+        blocks = (b'\x14' + 'a'.encode('utf-16-le') + b'\x00\x00' + b'\x30\x07\x05\xaa\xbb'
+                  + b'\x14' + 'b'.encode('utf-16-le') + b'\x00\x00' + b'\x00')
+        package = bytearray(string_package([]))
+        info = struct.unpack_from('<I', package, 8)[0]
+        package = package[:info] + blocks
+        package[0:3] = len(package).to_bytes(3, 'little')
+        sp = list(hii.string_packages(bytes(package)))[0]
+        self.assertEqual(hii.parse_strings(bytes(package), sp), {1: 'a', 2: 'b'})
+
+    # --- 6. The default of a statement the tool does not decode -------------------------------
+
+    def test_default_after_a_question_without_scope(self):
+        """A NUMERIC without scope, then a TIME with its DEFAULT: the default is not the one of
+        the NUMERIC."""
+        ops = op(hii.OP_FORM_SET, uuid.uuid4().bytes_le + struct.pack('<HHB', 1, 0, 0), True)
+        ops += op(hii.OP_VARSTORE, GUID_VAR.bytes_le + struct.pack('<HH', 0x5000, 16) + b'AmdSetup\x00')
+        ops += op(hii.OP_FORM, struct.pack('<HH', 1, 1), True)
+        ops += op(hii.OP_NUMERIC, struct.pack('<HHHHHBB', 2, 0, 0x20, 0x5000, 1, 0, 0) + struct.pack('<BBB', 0, 9, 1))
+        ops += op(0x1B, struct.pack('<HHHHHBB', 3, 0, 0x21, 0, 0, 0, 0), True)             # TIME
+        ops += op(hii.OP_DEFAULT, struct.pack('<HBB', 0, 0, 7))
+        ops += op(hii.OP_END, b'')
+        ops += op(hii.OP_NUMERIC, struct.pack('<HHHHHBB', 2, 0, 0x22, 0x5000, 2, 0, 0) + struct.pack('<BBB', 0, 9, 1),
+                  True)
+        ops += op(hii.OP_DEFAULT, struct.pack('<HBB', 0, 0, 5))                            # its own: kept
+        ops += op(hii.OP_END, b'')
+        ops += op(hii.OP_END, b'') + op(hii.OP_END, b'')
+        package = (4 + len(ops)).to_bytes(3, 'little') + bytes([hii.FORMS_PACKAGE]) + ops
+        qs, _formsets = hii.build_catalog([{'data': package + string_package(['Formset', 'Number', 'Time'])}])
+        self.assertEqual([q['defaults'] for q in qs], [[], [{'default_store': 0, 'value': 5}]])
+
+
+    # --- 7. Two form sets of the same GUID ----------------------------------------------------
+
+    def test_conditions_read_in_the_form_set_of_the_question(self):
+        """One form set per port of a network card, under one GUID: question 0x20 is not the same
+        setting in each, and a condition of the second read the one of the first."""
+        guid = str(uuid.uuid4())
+        gray = [['grayout', [['eq_id_val', 0x20, 1]]]]
+        qs = [self.numeric('mode A', 1, 1, formset_guid=guid), self.numeric('speed A', 2, 1, formset_guid=guid,
+                                                                          conditions=gray),
+              self.numeric('mode B', 3, 1, formset_guid=guid), self.numeric('speed B', 5, 1, formset_guid=guid,
+                                                                          conditions=gray)]
+
+        def formset(mode, speed):
+            return {'guid': guid, 'title': 'Port', 'help': '', 'first': 1, 'qids': {'32': mode, '33': speed},
+                    'forms': {'1': {'title': 'Port', 'elements': [
+                        {'kind': 'question', 'question': k, 'conditions': qs[k]['conditions']}
+                        for k in (mode, speed)]}}}
+        cat = {'format': sources.CATALOG_FORMAT, 'version': sources.CATALOG_VERSION, 'questions': qs,
+               'formsets': [formset(0, 1), formset(2, 3)]}
+        sources.check_catalog(cat)
+        s = session.Session(cat, efivars.Efivars(self.efi))            # the variable holds 0, 1, 2, 3...
+        self.assertEqual((s.current_value(qs[0]), s.current_value(qs[2])), (1, 3))
+        self.assertIs(s.formset_of(qs[1]), cat['formsets'][0])
+        self.assertIs(s.formset_of(qs[3]), cat['formsets'][1])
+        self.assertIn('grayed out', s.refusal(qs[1]))                  # mode A is 1
+        self.assertIsNone(s.refusal(qs[3]))                            # mode B is 3: not the mode of port A
+        self.assertIsNone(s.change(qs[2], 1))
+        self.assertIn('grayed out', s.refusal(qs[3]))                  # and it follows its own
+        # A question no form set lists falls back on the first of its GUID, as before.
+        lone = self.numeric('lone', 6, 1, formset_guid=guid)
+        s = session.Session(dict(cat, questions=qs + [lone]), efivars.Efivars(self.efi))
+        self.assertIs(s.formset_of(lone), cat['formsets'][0])
 
 
 class TestFrench(unittest.TestCase):
